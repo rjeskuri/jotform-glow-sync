@@ -635,8 +635,10 @@ class GateSettings(unittest.TestCase):
         missing = [rule for rule in self.ALLOW_BEFORE if rule not in self.permissions["allow"]]
         self.assertEqual(missing, [], "an allow rule was dropped")
         self.assertEqual(sorted(self.settings["env"]),
-                         ["CLAUDE_VERIFY_CMD", "HARNESS_SENSITIVE_PATHS", "HARNESS_TEST_CMD", "HARNESS_ULTRAREVIEW",
-                          "HARNESS_WORKTREE_SETUP"])
+                         ["CLAUDE_VERIFY_CMD", "CLAUDE_VERIFY_TIMEOUT", "HARNESS_SENSITIVE_PATHS", "HARNESS_TEST_CMD",
+                          "HARNESS_ULTRAREVIEW", "HARNESS_WORKTREE_SETUP"])
+        # the stop hook's verify (make check) takes about 450 s; the Harness caps it at 600 s (2026-12-21)
+        self.assertEqual(self.settings["env"]["CLAUDE_VERIFY_TIMEOUT"], "600")
         self.assertEqual(self.settings["env"]["HARNESS_ULTRAREVIEW"], "off")   # no ultrareview: it bills usage credits (2026-10-26)
         # personal-data folders marked sensitive for the Harness backup store (Ryan, 2026-11-05): a later edit
         # must not drop one - narrowed with the Read rules by #204: test_the_harness_sensitive_paths_agree_...
