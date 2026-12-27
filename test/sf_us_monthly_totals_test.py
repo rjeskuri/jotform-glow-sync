@@ -20,8 +20,12 @@ The ids and figures are the rollout's record (the ticket, 2026-11-25), not read 
 figures are derived here as before + the U.S amounts. UsPartnersOffReportsDocs (#209, sf_monthly_dashboards_test)
 asks its "every Monthly report filters notEqual the six" rule to carry #267's exception. Counts, ids and names of
 reports and partners only.
+
+TwoUsPartnersNoEndDateDocs (ticket #270, deployed 2026-12-04): on eight reports, #267's six and D2's two summit
+reports, two of the six U.S partners count with no end date and the other four through October 2026.
 """
 import glob
+import itertools
 import os
 import re
 import sys
@@ -75,8 +79,9 @@ class UsMonthlyTotalsDocs(unittest.TestCase):
             labels=("Number of training sessions led",), id="00ORP000004RJZ82AO", item="14",
             logic="1 AND 2 AND (3 OR 5) AND 4", copy="00ORP000009ucqD2AQ", figures=((500, 1),)),
     }
-    # the Monthly reports that keep the full #209 exclusion (the classification of 2026-11-25), by Id and label; and
-    # the keep list's items among them, by number
+    # the Monthly reports that keep the full #209 exclusion (the classification of 2026-11-25, less the two summit
+    # reports, item 8 and Summit Types Completed, which #270 moved on 2026-12-04), by Id and label; and the keep
+    # list's items among them, by number
     KEPT = {"00ORP000009p0qb2AA": "Approval Status by Month", "00ORP000006XXEf2AO": "Monthly Report Approval Status",
             "00ORP000004RJYv2AO": "Collection of Attendance Roster by Month",
             "00ORP000005uf412AA": "Clubs Observed at Least Once by Month",
@@ -84,13 +89,12 @@ class UsMonthlyTotalsDocs(unittest.TestCase):
             "00ORP000005uehR2AQ": "Modules Adapted by Month and Partner",
             "00ORP000009kUNh2AM": "Modules Implemented by Month and Partner",
             "00ORP000004RJZ62AO": "Leading training sessions with mentors",
-            "00ORP000005uekf2AA": "Local and Regional Summits By Month 2",
             "00ORP000004RJZ72AO": "Meeting with mentors to discuss program",
             "00ORP000009p0Qb2AI": "Modules Adapted Responses", "00ORP000009taVV2AY": "On Time by Month",
             "00ORP000009kXev2AE": "Partners that recruited new mentors", "00ORP0000054DyH2AU": "Reports completed on time",
-            "00ORP000004RJZC2A4": "GC Observation Forms by Month & Partner", "00ORP000009p0Qc2AI": "Summit Types Completed",
+            "00ORP000004RJZC2A4": "GC Observation Forms by Month & Partner",
             "00ORP000005p2L32AI": "GLOW of the Month Stories Report"}
-    KEPT_ITEMS = ("1", "5", "6", "7", "8", "9", "11", "12", "15", "16", "17", "18", "19")
+    KEPT_ITEMS = ("1", "5", "6", "7", "9", "11", "12", "15", "16", "17", "18", "19")
     # Overall Attendance by Month, January to October 2026: before #267 (the six left out) and the U.S amounts
     BEFORE_BY_MONTH = (3277, 4889, 5562, 4978, 5336, 5235, 4856, 4821, 5385, 4998)
     US_BY_MONTH = (132, 130, 111, 90, 97, 40, 0, 5, 5, 29)
@@ -220,9 +224,9 @@ class UsMonthlyTotalsDocs(unittest.TestCase):
             if not (self.CUTOFF_ANY.search(s) and self.us(s)) or self.KEEP.search(s):
                 continue
             kept = [m.group(0) for m, k in self.report_refs(s) if k == "kept" and not self.d.locally_denied(s, m)]
-            self.assertEqual(kept, [], f"{where}: only the six totals reports count the U.S Monthly Reports before "
-                                       f"2026-11-01; {kept[:2]} keep the full #209 exclusion (say so with \"keep\" or "
-                                       f"\"stay\"): {s[:200]!r}")
+            self.assertEqual(kept, [], f"{where}: only the six totals reports (and #270's two summit reports) count the "
+                                       f"U.S Monthly Reports before 2026-11-01; {kept[:2]} keep the full #209 exclusion "
+                                       f"(say so with \"keep\" or \"stay\"): {s[:200]!r}")
 
         shape = [b for b in blocks if self.BOOLEAN.search(b) and self.ACCOUNT_ITEM.search(b) and self.PERIOD_LESS.search(b)
                  and self.stated(b, self.OR_WORD) and self.LOCKED.search(b)]
@@ -631,6 +635,137 @@ class UsMonthlyTotalsDocs(unittest.TestCase):
         self.assertRegex(joined, r"(?i)\bsee\b|\bentry\b|\bamend\w*|\bbelow\b",
                          f"docs/DECISIONS.md 2026-11-05: the `- {day(e)}:` bullet points at the new entry (\"amended by "
                          f"#267\", \"see the {day(e)} entry\")")
+
+
+class TwoUsPartnersNoEndDateDocs(unittest.TestCase):
+    """Ticket #270: on eight reports Angelo Patri School and Holbrook Unified School District count with no end date,
+    the other four U.S partners through October 2026. The ids are the ticket's record, not read from the docs."""
+
+    longMessage = False
+    TICKET = re.compile(r"(?<![\w#])#270\b")
+    DAY, DEPLOY_ID = "2026-12-04", "0AfRP000002lhmj0AA"
+    US = dict(dash.UsPartnersOffReportsDocs.US)
+    TWO = frozenset(("Angelo Patri School", "Holbrook Unified School District"))
+    FOUR = frozenset(US) - TWO
+    SUMMITS = {"Local and Regional Summits By Month 2": "00ORP000005uekf2AA", "Summit Types Completed": "00ORP000009p0Qc2AI"}
+    EIGHT = {**{k: r["id"] for k, r in UsMonthlyTotalsDocs.TOTALS.items()}, **SUMMITS}
+    NO_END = re.compile(r"(?i)\b(no|without(\s+an?)?)\s+(end[\s-]+date|cut-?off)\b|\b(every|each|all)\s+months?\b")
+
+    @classmethod
+    def setUpClass(cls):
+        UsMonthlyTotalsDocs.setUpClass()
+        cls.b = UsMonthlyTotalsDocs()            # #267's helpers and patterns
+        cls.where = f"RUNBOOK section {cls.b.MONTHLY[3:]!r}"
+
+    def cl(self, text):
+        return [s for c in self.b.chunks(text) for s in sentences(c, ".;")]
+
+    @staticmethod
+    def named(text, ids):
+        """[(position, name)]: each of `ids` ({name: Id}) in `text`, by its name or Id."""
+        return [(m.start(), n) for n, i in ids.items()
+                for m in re.finditer(rf"(?<!\w)(?:{re.escape(n)}(?!\w)|{i[:15]})", text)]
+
+    def names(self, text, ids):
+        return {n for _, n in self.named(text, ids)}
+
+    def claims(self, s):
+        """{(partners, rule)}: each run of partner names in `s` with the rules ("no end", "cutoff") next to it."""
+        rules = (("no end", self.NO_END), ("cutoff", self.b.CUTOFF_ANY))
+        marks = [(at, "who", n) for at, n in self.named(s, self.US)]
+        marks += [(m.start(), "rule", k) for k, rx in rules for m in rx.finditer(s)]
+        runs = [(k, frozenset(x[2] for x in g)) for k, g in itertools.groupby(sorted(marks), key=lambda x: x[1])]
+        return {(who, rule) for i, (k, who) in enumerate(runs) if k == "who"
+                for j in (i - 1, i + 1) if 0 <= j < len(runs) for rule in runs[j][1]}
+
+    def assertWhoCounts(self, text, where):
+        cl = self.cl(text)
+        self.assertTrue([s for s in cl if (self.TWO, "no end") in self.claims(s) and self.b.stated(s, self.b.COUNTS)],
+                        f"{where}: say {' and '.join(sorted(self.TWO))} count in every month, with no end date (#270)")
+        self.assertTrue([s for s in cl if (self.FOUR, "cutoff") in self.claims(s)],
+                        f"{where}: say the other four ({', '.join(sorted(self.FOUR))}) count through October 2026")
+
+    def assertEightReports(self, text, where):
+        self.assertTrue([c for c in self.b.chunks(text) if self.TICKET.search(c) and len(self.names(c, self.EIGHT)) == 8],
+                        f"{where}: name #270's eight reports in one list, table or paragraph with #270: {self.EIGHT}")
+        gone = re.compile(r"(?i)\b(drop\w*|no longer|without|leav\w*|remov\w*|taken?)\b")
+        self.assertTrue([s for s in self.cl(text) if self.b.ACCOUNT_ITEM.search(s) and self.names(s, self.US) >= self.FOUR
+                         and (not self.names(s, self.US) & self.TWO or gone.search(s))],
+                        f"{where}: say the eight reports' `DHIS2__c$Account__c notEqual` item names the four "
+                        f"({', '.join(sorted(self.FOUR))}), no longer the two")
+        self.assertRegex(text, rf"(?i)\bdeploy\w*\W{{1,6}}{self.DEPLOY_ID}\b", f"{where}: deploy `{self.DEPLOY_ID}`")
+
+    def plan_path(self):
+        found = [p for p in sorted(glob.glob(os.path.join(REPO, "docs", "plans", "*.md")))
+                 if re.search(r"(?m)^(title|author|status):.*\bticket #270\b", read(p).split("\n---\n", 1)[0])]
+        self.assertEqual(len(found), 1, "docs/plans/: one plan whose frontmatter names \"ticket #270\" (found "
+                                        f"{[os.path.basename(p) for p in found]})")
+        return found[0]
+
+    def test_the_runbook_says_which_us_partners_count_where(self):
+        section = self.b.monthly()
+        self.assertWhoCounts(section, self.where)
+        self.assertEightReports(section, self.where)
+        self.assertIn(f"plans/{os.path.basename(self.plan_path())}", section, f"{self.where}: link #270's plan")
+
+    def test_the_runbook_keeps_no_rule_that_270_made_untrue(self):
+        """#267's text: the SOQL term over the six, no U.S report from November on, 15 reports with the exclusion."""
+        live = [s for s in self.cl(self.b.monthly()) if not self.b.HIST.search(s)]
+        stale = [s for s in live if re.search(r"\bNOT\s+IN\s*\([^)]*\bsix\b[^)]*\)\s*OR\s+Period__c", s)]     # the four
+        stale += [s for s in live if self.b.us(s) and re.search(r"\bNovember\s+2026\b|\bafter\s+October\b", s)
+                  and re.search(r"(?i)\bout\s+of\s+every\b", s) and not re.search(r"#270\b|\bfour\b", s)]
+        stale += [s for s in live if re.search(r"(?i)\b(15|fifteen)\s+(kept|other)\b", s)]        # 13, and item 19
+        self.assertEqual(stale, [], f"{self.where}: untrue since #270 (the four, or 13 kept): correct each, or say it as "
+                                    f"history (\"until #270\"): {sorted({s[-150:] for s in stale})}")
+
+    def test_the_rollback_undoes_270_then_267_then_209(self):
+        section, u = self.b.monthly(), dash.UsPartnersOffReportsDocs
+        block = re.search(r"(?ms)^(?:[-*] )?(?:\*\*)?Rollback of #270\b.*?(?=\n\n(?!\s*(?:[-*]|\d+\.) )|\n#|\Z)", section)
+        self.assertTrue(block, f"{self.where}: no paragraph or list item starting `Rollback of #270`")
+        plan = self.b.r.plan_part(self.plan_path(), "## Rollback", 15)
+        order = re.compile(r"(?<![\w#])#270\b.*?(?<![\w#])#267\b.*?(?<![\w#])#209\b")
+        for raw, where in ((block.group(0), f"{self.where}, Rollback of #270"), (plan, "#270's plan, `## Rollback`")):
+            self.assertTrue([s for s in self.cl(raw) for m in order.finditer(s)
+                             if u.ORDER_WORD.search(s) and not u.REVERSED.search(m.group(0))],
+                            f"{where}: give the order in one sentence: #270 first, then #267, then #209")
+            for rxs, what in (
+                    ((r"(?i)\bfresh\s+retriev", r"(?i)\b(put\w*|add\w*|edit\w*)\b[^;]{0,90}?\bback\b"),
+                     "deployed from a fresh retrieve with the two names put back"),
+                    ((r"(?i)\bsummit", r"\bbooleanFilter\b", r"\bPeriod", r"(?i)\b(remov\w*|taken?\s+out|without)\b"),
+                     "the two summit reports, new to the OR, also lose the `booleanFilter` and the Period item"),
+                    ((r"(?<![\w#])#274\b", r"GLOW Club Each Week|00ORP000005ufOz"),
+                     "#274 changed GLOW Club Each Week after this deploy; #270's `before/` would undo that too")):
+                self.assertTrue([x for x in self.b.r.blocks(raw) if all(re.search(rx, x) for rx in rxs)],
+                                f"{where}: say, in one list item or paragraph: {what}")
+            self.assertTrue(u.CHECK.search(raw) and u.GO.search(raw), f"{where}: after a check-only, on Ryan's go")
+
+    def test_the_plan_is_done_and_records_the_deploy(self):
+        text, name = read(self.plan_path()), os.path.relpath(self.plan_path(), REPO)
+        self.assertRegex(text, rf"(?ms)^status: done\b.*^done: {self.DAY}\b.*^## Rollout\b.*^## Rollback\b.*^## Result\b",
+                         f"{name}: `status: done`, `done: {self.DAY}`, then Rollout, Rollback and Result, in that order")
+        self.assertWhoCounts(text, name)
+        self.assertEightReports(text, name)
+        self.assertIn(self.DEPLOY_ID, md_part(self.plan_path(), "## Result"), f"{name}: the Result records the deploy")
+
+    def test_a_decision_amends_209_and_267(self):
+        entries = re.split(r"(?m)^(?=### )", read(self.b.DECISIONS))[1:]
+        new = [e for e in entries if e[4:14] >= self.DAY and self.TICKET.search(e.split("\n", 1)[0])]
+        self.assertTrue(new, f"docs/DECISIONS.md: no entry headed `### {self.DAY} — … (#270)`, or later")
+        e, day = new[0], new[0][4:14]
+        where = f"docs/DECISIONS.md {day}"
+        for part in ("**Why", "**Rejected", "**Consequences", f"plans/{os.path.basename(self.plan_path())}"):
+            self.assertIn(part, e, f"{where}: no `{part}`")
+        self.assertWhoCounts(e, where)
+        self.assertEqual(self.names(self.b.norm(e), self.SUMMITS), set(self.SUMMITS), f"{where}: name both summit reports")
+        for ticket, head in (("#209", "### 2026-11-05 — The six U.S"), ("#267", "### 2026-11-25 — The six totals")):
+            self.assertTrue([s for s in self.cl(e) if re.search(r"(?i)\bamend", s) and (ticket in s or head[4:14] in s)],
+                            f"{where}: say it amends {head[4:14]} ({ticket})")
+            old = next(x for x in entries if x.startswith(head))
+            self.assertTrue([x for x in self.b.r.blocks(old) if x.startswith(f"- {day}") and self.TICKET.search(x)],
+                            f"docs/DECISIONS.md {head[4:14]} ({ticket}): add a bullet `- {day}: amended by #270 …`")
+        # the ticket's Context had this wrong; its preview of 2026-11-30 corrects it
+        self.assertTrue([s for s in self.cl(e) if re.search(r"(?i)\brenam.*\b(keeps?|still|stays?|goes)\b.*\bcount", s)],
+                        f"{where}: the eight name the four only, so a renamed account of the two keeps counting there")
 
 
 if __name__ == "__main__":
