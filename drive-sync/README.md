@@ -2,10 +2,10 @@
 
 Jotform's Google Drive integration writes only into the connected account's My Drive, and the
 integration runs on Ryan's company account. This standalone Apps Script project, owned by that
-same account, moves each submission subfolder (`<Club Name> <Attendance Date>`) from
-`Attendance photos - <Region>` in Ryan's My Drive into that region's folder on the company Shared
-Drive, once the subfolder has not changed for 10 minutes. It runs every 15 minutes on a
-time-driven trigger. Plan: [docs/plans/2026-10-21-drive-photo-mover.md](../docs/plans/2026-10-21-drive-photo-mover.md);
+same account, moves each submission subfolder (named `<Partner> | <Club Name> | <MM-DD-YYYY> |
+<Week>` since 2026-11-23) from `Attendance photos - <Region>` in Ryan's My Drive into that region's
+folder on the company Shared Drive, once the subfolder has not changed for 10 minutes. It runs
+every 15 minutes on a time-driven trigger. Plan: [docs/plans/2026-10-21-drive-photo-mover.md](../docs/plans/2026-10-21-drive-photo-mover.md);
 procedure: RUNBOOK "Photo mover". With the Script Property `RETENTION_DAYS` set, it also moves
 photos on the Shared Drive to that drive's trash once they have been there that many days (90,
 GLOW's CEO, 2026-10-30), and the folders they empty below the region folders: plan
@@ -196,9 +196,9 @@ its folder is in the trash too is unverified: the retention plan's Context, c, a
 
 ## Re-filing the existing folders (once, #237)
 
-The folders the mover filed before #225 sit directly in the region folders, named `<Club Name>
-<MM-DD-YYYY>` (since 2026-10-30) or the club alone, with no partner. `Refile.gs` moves each of
-them once under `<Region>/<Partner>/<YYYY-MM>/`, or `<Region>/<Partner>/undated/` when its name
+Done 2026-11-24, and run again 2026-12-16 (#276). The folders the mover filed before #225 sat
+directly in the region folders, named `<Club Name> <MM-DD-YYYY>` (since 2026-10-30) or the club
+alone, with no partner. `Refile.gs` moves each of them once under `<Region>/<Partner>/<YYYY-MM>/`, or `<Region>/<Partner>/undated/` when its name
 has no date: plan and procedure [docs/plans/2026-11-23-refile-photo-folders.md](../docs/plans/2026-11-23-refile-photo-folders.md).
 
 - `previewRefile`: the dry run. Reads the region folders (`TARGET_FOLDER_<KEY>`; a region

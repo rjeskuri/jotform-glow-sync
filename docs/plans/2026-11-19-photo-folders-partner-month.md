@@ -1,7 +1,8 @@
 ---
 title: Photo folders filed Region / Partner / Month on the Shared Drive, the week number in the folder name
 author: Claude (ticket #225, with Ryan's option A of 2026-11-18)
-status: in-progress      # live mover updated 2026-11-23; #236, the naming and #237 to go
+status: done
+done: 2026-11-24
 created: 2026-11-19
 intent: GLOW staff via Ryan, 2026-11-18 - confirm the photo dates are session dates; the week number in the photo naming; club folders grouped by partner and month within each region
 ---
@@ -196,7 +197,13 @@ Ticket #237 does it: [plan](2026-11-23-refile-photo-folders.md).
     execution Completed.
   - `RETENTION_DAYS` is unset, so retention stays off. #183 carries the reused-folder
     `movedInto` fix, which must land before it is set.
-- **Still to do:** step 1 (#236, question 331 filled), then steps 3-4 (the integration naming),
-  then #237 (re-filing the existing folders: Ryan's 2026-11-23 rulings on #237).
+- **Steps 1, 3 and 4, and #237: done**, 2026-11-23 and 2026-11-24 (recorded here 2026-12-27, #276).
+  Nothing is left to do.
+  - Step 1 (#236, question 331 filled): live on the template, Latin America, Asia and Africa,
+    2026-11-23 ([Result](2026-11-23-partner-fill.md#result)).
+  - Steps 3 and 4 (the naming): changed by Ryan on all four forms, 2026-11-23, first with spaces only
+    between the fields, then with ` | `. The read-back of each form was not recorded.
+  - #237 (the existing folders re-filed): done 2026-11-24
+    ([Result](2026-11-23-refile-photo-folders.md#result)).
 
 Live: photo mover code ca244e7, 2026-11-23 10:47 UTC, Ryan's go.

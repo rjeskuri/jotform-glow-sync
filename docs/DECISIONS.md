@@ -908,6 +908,7 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
   - The first trashes come around 2027-01-19 to 2027-01-22 (the first uploads about 2026-10-23, the mover's first Shared Drive folders about 2026-10-24).
   - Rollback: delete `RETENTION_DAYS` (off from the next run), and restore from the Shared Drive's trash within 30 days.
   - The 2026-10-06 row's "nothing is deleted until it is taken" no longer holds once retention is live; until then nothing is deleted from Drive.
+- 2026-11-23 (#225): the subfolder name is now `{Partner} | {Club Name} | {Date} | {Week}` on the same four forms ([plan](plans/2026-11-19-photo-folders-partner-month.md)).
 
 ### 2026-11-02 — The Monthly Report dashboards show the reporting year, which changes on 15 February
 

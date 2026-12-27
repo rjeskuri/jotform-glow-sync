@@ -1233,9 +1233,8 @@ Jotform's Revision History. The image carries no translated text (q13 is in
 files there were deleted that day and the four regional forms' mapping lost its upload row; the
 template follows in step 1). Since <date> the photos are copied by Jotform's Google Drive
 integration into the My Drive of Ryan's company account (Ryan, 2026-10-21: Jotform uses only
-that account), folder `Attendance photos - <Region>`, one subfolder per submission named
-`{Club Name} {Date}` (since 2026-10-30, e.g. `Sunrise Club 10-30-2026`; before that the club
-name only), uploaded files only, no PDF (the PDF renders every ticked
+that account), folder `Attendance photos - <Region>`, one subfolder per submission (its name is
+below), uploaded files only, no PDF (the PDF renders every ticked
 girl's name). The photo mover then moves each subfolder into that region's folder on the
 company Shared Drive ("Photo mover", below). The photo stays required on the forms. The photos
 before <date> (677 by 2026-10-06) are in Jotform only, behind its login. Sharing: the owner and
@@ -1248,13 +1247,15 @@ is deleted from Drive until the photo mover's retention is live. Jotform keeps i
 
 **The date in a folder's name is the session date** (question 17, the date the mentor picks),
 not the upload date (#225; checked by eye on two folders, 2026-11-23).
-**Planned (#225, not live yet):** the subfolder naming becomes `{Partner} | {Club Name} | {Date} | {Week}` (e.g. `Sunrise Partners | Sunrise Club |
-10-30-2026 | 4`; `{Week}` is question 100, blank for a special event), and the photo mover files
-such a folder under `<Region>/<Partner>/<YYYY-MM>/` ("Photo mover", below). It waits for question
-331 (Partner) to be filled on the forms with the Club picker (a calculation the sync generates,
-CLAUDE.md rule 3; a follow-up ticket); the order and every step: the
-[plan](plans/2026-11-19-photo-folders-partner-month.md), Rollout. Until then step 2's naming
-below stands.
+
+**The subfolder's name** is `{Partner} | {Club Name} | {Date} | {Week}` on the template, Africa,
+Asia and Latin America forms since 2026-11-23 (#225,
+[plan](plans/2026-11-19-photo-folders-partner-month.md)), e.g. `Sunrise Partners | Sunrise Club |
+11-27-2026 | 4`. `{Week}` is question 100, blank for a special event. `{Partner}` is question 331,
+filled by a calculation the sync generates ("Club names two partners share", The Partner fill).
+The photo mover files such a subfolder under `<Region>/<Partner>/<YYYY-MM>/` ("Photo mover",
+below). From 2026-10-30 to 2026-11-23 the name was `{Club Name} {Date}`, before that the club name
+only.
 
 `python3 tools/integration_status.py` reads every form's integration: an `ok (one action, …,
 Account_Name__c from q5, …, no upload)` line is right, a mapped photo reads `NOT RIGHT: the
@@ -1295,12 +1296,14 @@ plain `diff` of the snapshot before and the one after.*
    Settings → Integrations → Google Drive → Authorize → log in as Ryan's company account (the
    one the photo mover runs on) → Folder Name `Attendance photos - Template` (the photo mover's
    source folder, made at its setup before this step: "Photo mover") → Create Subfolders for Submissions ON,
-   name = the "Club Name" field that is **question 5** (the hidden text field; the builder shows
+   name = four fields with ` | ` (space, bar, space) typed between them: Partner (question 331,
+   hidden), the "Club Name" field that is **question 5** (the hidden text field; the builder shows
    the Club picker under the same label - prefer the hidden one; if only the picker is offered,
-   use it and say so in the plan's Result), a space, then the "Date" field (question 17,
-   mmddyyyy with `-`) - the setting reads `{Club Name} {Date}`, as on every active form since
-   2026-10-30 (before that it was the club name only) → Send Uploaded Files
-   ON → **Send Submission PDFs OFF** → Save. After: `backup_forms.py --form 262352490535154`
+   use it and say so in the plan's Result), the "Date" field (question 17, `mm-dd-yyyy`) and the
+   week (question 100) - the setting reads `{Partner} | {Club Name} | {Date} | {Week}`, as on every
+   active form since 2026-11-23. With spaces only between them, as first entered on 2026-11-23, the
+   photo mover does not recognise the name and files the folder directly in the region folder →
+   Send Uploaded Files ON → **Send Submission PDFs OFF** → Save. After: `backup_forms.py --form 262352490535154`
    and the diff → hunks inside `integrations` only (a block added, or nothing visible: see the
    next line), nothing else changed. Then
    `python3 tools/integration_status.py --form 262352490535154` → the `other integrations:`
@@ -1343,7 +1346,7 @@ plain `diff` of the snapshot before and the one after.*
 4. **Read back, within a few minutes:**
    - Drive (as Ryan's company account; once the photo mover runs, on the Shared Drive's
      Template folder instead): folder `Attendance photos - Template` → one subfolder named
-     exactly `<that club> <that date>` → one image file, **no PDF**.
+     exactly `<its partner> | <that club> | <that date> | <week>` → one image file, **no PDF**.
    - Salesforce (read-only SOQL): exactly one new batch for that club and date,
      `Processing_Status__c = 'Failed'`, `Status_Message__c LIKE 'Duplicate:%'` (it added nobody),
      0 `Attendance__c` rows (`SELECT COUNT() FROM Attendance__c WHERE Attendance_Batch__c =
@@ -1368,8 +1371,8 @@ plain `diff` of the snapshot before and the one after.*
      paused the notification, `emails` back to the original. Delete the test submission in
      Jotform Tables (Ryan; it frees no space for 30 days), or leave it: it holds one girl's tick
      and a test photo.
-   - If the subfolder shows a name other than the club's (the picker's text, or empty): fix the
-     Form Fields choice before any regional form.
+   - If the name's club part is not the club's name (the picker's text, or empty), or a ` | ` is
+     missing: fix the subfolder name setting (step 2) before any regional form.
 5. **The regional forms**, at a quiet moment, smallest first: Latin America `262383455778067`,
    Asia `262383129464057`, Africa `262382821971058` (U.S skipped: it is being disabled). Per
    form: `python3 backup_forms.py --form <id>` before; the same settings, folder
@@ -1427,7 +1430,7 @@ owned by Ryan's company account - not the sheet's script, whose scopes must not 
 for 10 minutes from `Attendance photos - <Region>` into that region's folder on the Shared Drive.
 Setup, Script Properties and the push: `drive-sync/README.md`.
 
-**Where a subfolder goes** (#225, in the repo since 2026-11-19; live once pasted, [plan](plans/2026-11-19-photo-folders-partner-month.md)):
+**Where a subfolder goes** (#225, live since 2026-11-23, [plan](plans/2026-11-19-photo-folders-partner-month.md)):
 a subfolder named `<Partner> | <Club Name> | <MM-DD-YYYY> | <Week>` (the week blank or left out
 for a special event) goes in `<Region>/<Partner>/<YYYY-MM>/`, the month from its session date;
 the mover finds the partner and month folders by name (one in the trash does not count) and
@@ -1438,9 +1441,9 @@ submission subfolders in that region, live or in My Drive's trash (30 days), whe
 the same one. None known, or two: directly in the region folder, with a `NO_PARTNER` line in the
 log. Any other name (`<Club> <MM-DD-YYYY>`, the club alone, a date that is not a real date) goes
 directly in the region folder, as before. The subfolder's own name never changes, and a same-name
-folder counts only at its own path (a merge, a `REFUSED`). The folders already on the Shared Drive
-stay where they are until their one-time re-filing ("Re-filing the existing folders (#237)",
-below: their names carry no partner).
+folder counts only at its own path (a merge, a `REFUSED`). The folders filed before that, whose
+names carry no partner, were re-filed once, on 2026-11-24 ("Re-filing the existing folders
+(#237)", below).
 
 The order, each live step on Ryan's go (Ryan, 2026-10-22):
 
@@ -1510,15 +1513,15 @@ no new scope, no new service):
    the plan's Result. From then on the mover removes the emptied subfolders (step 6 of the
    paste above).
 
-**Updating the live project (#225)** (Ryan, on his go; the
+**Updating the live project (#225)** (done 2026-11-23; the
 [plan](plans/2026-11-19-photo-folders-partner-month.md), Rollout): `removeTrigger`, the same
 paste of `Plan.gs` and `Mover.gs` (the manifest unchanged: no new scope, no new service),
 `previewMoves` (the existing subfolders log as before, without a target path; nothing changes),
 then `installTrigger`. The new code files only the new naming under partner and month, so it
-can go live before any form's naming changes.
+went live before the forms' naming changed, the same day.
 
-**Re-filing the existing folders (#237)** (Ryan, once, on his go, after #225's naming is live on
-the forms; the [plan](plans/2026-11-23-refile-photo-folders.md), Rollout). The club folders the
+**Re-filing the existing folders (#237)** (Ryan, once, on his go; done 2026-11-24, and run again
+2026-12-16, #276; the [plan](plans/2026-11-23-refile-photo-folders.md), Rollout). The club folders the
 mover filed before #225 are moved once under `<Region>/<Partner>/<YYYY-MM>/`, or
 `<Region>/<Partner>/undated/` for a name with no date, keeping their names and photos. In short:
 the Roster and Partners exports, `tools/refile_list.py` (it writes `RefileList.gs`, the club →
