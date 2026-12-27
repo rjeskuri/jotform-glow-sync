@@ -149,6 +149,11 @@ Counts only.
   after the template test. The regional forms' read-back is their first real submission's staff
   e-mail, with its Partner row filled, and its photo subfolder filed under `<Region>/<Partner>/
   <YYYY-MM>/` by the mover.
+- 2026-12-27 (#276): a few reports still arrive with question 331 blank, 13 of about 860 since
+  2026-11-24. The rules are not the cause: every Club picker entry on the three regional forms has
+  its partner rule. The likely cause, not proved, is a browser showing a copy of the page from before
+  the fill. The photo mover now files such a subfolder by its club's other subfolders
+  ([plan](2026-12-27-photo-blank-partner.md)).
 
 Live: Partner fill on the template, Latin America, Asia and Africa, 2026-11-23 11:44-11:58
 UTC, Ryan's go.

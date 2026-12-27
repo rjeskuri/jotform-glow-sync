@@ -44,13 +44,18 @@
  * a folder of the subfolder's name in the region folder and moves the plan's files into it, one
  * by one, through the advanced Drive service (Drive.Files.create / Drive.Files.update with
  * supportsAllDrives); a merge moves them the same way into the folder already there. A move cut
- * short by a failure or the time budget is finished by a later run as a merge.
+ * short by a failure or the time budget is finished by a later run as a merge; a blank-partner name
+ * (#276, below) whose club's partner became known, or stopped being known, in between goes on at
+ * the other place instead.
  *
  * Where (#225, docs/plans/2026-11-19-photo-folders-partner-month.md): a subfolder named
  * `<Partner> | <Club Name> | <MM-DD-YYYY> | <Week>` goes in `<Partner>/<YYYY-MM>` under the region
- * folder (Plan.gs photoPath_), any other name directly in the region folder as before. The partner
- * and month folders are found by name (one in Drive's trash does not count) and reused, or made
- * by Drive.Files.create (supportsAllDrives) by the real run when missing, once per run; two of one
+ * folder (Plan.gs photoPath_), any other name directly in the region folder as before. A blank
+ * partner (#276, docs/plans/2026-12-27-photo-blank-partner.md) is the one the club's other
+ * subfolders in that region carry, live or in My Drive's trash (Plan.gs partnersOf_); with none, or
+ * two, the subfolder goes directly in the region folder, logged NO_PARTNER. The partner and month
+ * folders are found by name (one in Drive's trash does not count) and reused, or made by
+ * Drive.Files.create (supportsAllDrives) by the real run when missing, once per run; two of one
  * name at a level: that subfolder is REFUSED, logged with the reason, and nothing of it moves.
  * The dry run makes nothing and logs each subfolder's target path. Nothing is ever renamed.
  *
@@ -272,7 +277,10 @@ function openRegionFolders_(config) {
  * The planner's inputs: per region the source subfolders, live and in the trash, with their
  * files, and beside each one with files the target's subfolders of the same name at its path
  * (Plan.gs photoPath_: directly in the region folder, or in its <Partner>/<YYYY-MM> folders, #225;
- * all the planner compares with), so a subfolder read always has its target side read too. The
+ * all the planner compares with), so a subfolder read always has its target side read too. All the
+ * region's names are listed first, live and in the trash, and give its `partners` (#276, Plan.gs
+ * partnersOf_): a blank partner's place depends on every one of them, so when `readBy` passes
+ * while they are being listed, nothing of that region is read this run. The
  * partner and month folders are read by name once per run each, those in the trash left out, into
  * `levels` (readPath_); below a missing one nothing is read, below two of one name nothing either
  * (refused). A live subfolder is
@@ -298,28 +306,32 @@ function readDrives_(opened, readBy) {
     sourceIds[o.region] = source.id;
     levels[o.region] = {};
     if (stopped) continue;
-    const looked = {}, seen = {};
+    const live = [], seen = {};
+    const it = o.source.getFolders();
+    while (it.hasNext() && !outOfTime()) {
+      const sub = it.next();
+      if (sub.isTrashed()) continue;
+      live.push(sub);
+      seen[sub.getId()] = true;
+    }
+    if (stopped) continue;
+    const bins = listFiles_("'" + source.id + "' in parents and trashed = true and mimeType = '" + FOLDER_MIME + "'", 'id, name')
+      .filter(b => !Object.prototype.hasOwnProperty.call(seen, b.id));
+    source.partners = partnersOf_(live.map(d => d.getName()).concat(bins.map(b => b.name)));
+    const looked = {};
     const add = sub => {
       source.subfolders.push(sub);
-      seen[sub.id] = true;
       count++;
       if (!sub.files.length || Object.prototype.hasOwnProperty.call(looked, sub.name)) return;
       looked[sub.name] = true;
-      const path = photoPath_(sub.name);
+      const path = photoPath_(sub.name, source.partners);
       const at = readPath_(o.target, path, levels[o.region]);
       if (!at.folder) return;
       for (const t of liveFoldersNamed_(at.folder, sub.name)) {
         target.subfolders.push({ id: t.getId(), name: t.getName(), path: path, files: describeFiles_(t) });
       }
     };
-    const it = o.source.getFolders();
-    while (it.hasNext() && !outOfTime()) {
-      const sub = it.next();
-      if (!sub.isTrashed()) add(describeSubfolder_(sub));
-    }
-    if (stopped) continue;
-    const bins = listFiles_("'" + source.id + "' in parents and trashed = true and mimeType = '" + FOLDER_MIME + "'", 'id, name')
-      .filter(b => !Object.prototype.hasOwnProperty.call(seen, b.id));
+    for (let i = 0; i < live.length && !outOfTime(); i++) add(describeSubfolder_(live[i]));
     for (let i = 0; i < bins.length && !outOfTime(); i += BIN_BATCH) {
       const batch = bins.slice(i, i + BIN_BATCH);
       const filesOf = describeBinnedFiles_(batch.map(b => b.id));
@@ -503,6 +515,8 @@ function listFiles_(q, fields) {
 /**
  * Per region: one count line, then a line per subfolder by name. No file names. `rescue` counts
  * the subfolders in the trash (inTrash) that photos move out of; `remove` the emptied ones trashed.
+ * NO_PARTNER (#276): a layout name with a blank partner whose photos go directly in the region
+ * folder; no line for a merge that moves no file, which would come back every run.
  */
 function logPlan_(plan, config, apply, inTrash) {
   const verb = apply ? '' : 'would ';
@@ -522,6 +536,12 @@ function logPlan_(plan, config, apply, inTrash) {
     for (const m of merges) {
       console.log('  ' + verb + 'merge "' + m.name + '"' + pathText_(m) + bin(m) + ': ' + m.files.length + ' file(s) in, ' +
                   m.kept.length + ' kept in My Drive (same name and size already on the Shared Drive)');
+    }
+    for (const m of moves.concat(merges.filter(e => e.files.length))) {
+      const at = m.path.length ? null : layoutOf_(m.name);
+      if (!at) continue;
+      console.log('  NO_PARTNER ' + c.region + ' "' + m.name + '": no partner in its name, and none or two in the names of ' +
+                  "its club's other subfolders; on the Shared Drive move it by hand into " + c.region + '/<Partner>/' + at.month);
     }
     for (const w of waiting) console.log('  waiting "' + w.name + '"' + pathText_(w) + bin(w));
     for (const r of refused) {

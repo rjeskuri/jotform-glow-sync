@@ -908,6 +908,7 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
   - The first trashes come around 2027-01-19 to 2027-01-22 (the first uploads about 2026-10-23, the mover's first Shared Drive folders about 2026-10-24).
   - Rollback: delete `RETENTION_DAYS` (off from the next run), and restore from the Shared Drive's trash within 30 days.
   - The 2026-10-06 row's "nothing is deleted until it is taken" no longer holds once retention is live; until then nothing is deleted from Drive.
+- 2026-11-23 (#225): the subfolder name is now `{Partner} | {Club Name} | {Date} | {Week}` on the same four forms ([plan](plans/2026-11-19-photo-folders-partner-month.md)).
 
 ### 2026-11-02 — The Monthly Report dashboards show the reporting year, which changes on 15 February
 
@@ -1055,3 +1056,14 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
   - A U.S Monthly Report for November 2026 or later stays out of every report, the six totals reports too.
   - The kept reports keep the #209 exclusion in every month, so for January-October 2026 a totals report and a who-reported or approval report on the same dashboard count different partners.
   - The six reports' filters still match the U.S partners by name (2026-11-05); a change to them is a new ticket from a fresh retrieve.
+
+### 2026-12-27 — A photo subfolder with a blank partner is filed under the partner its club's other subfolders carry (#276)
+
+- When question 331 (Partner) arrives blank, the photo mover takes the partner from the names of the club's other submission subfolders in that region, live and in My Drive's trash, when they all carry the same one. None known, or two: directly in the region folder, with a `NO_PARTNER` line in the log.
+- This changes #225's rule for a blank partner, which was always directly in the region folder ([plan](plans/2026-11-19-photo-folders-partner-month.md), The folder layout). Every other name is filed as before.
+- **Why:** 13 of about 860 reports since 2026-11-24 arrived with a blank partner, though every Club picker entry has its partner rule. The likely cause, not proved, is a browser showing a copy of the page from before the fill (#236); the form cannot stop that, so the fix is where the photo is filed.
+- **Rejected:** a club → partner list in the script, reading the sheet, reading the Shared Drive's partner folders, a fix on the form ([plan](plans/2026-12-27-photo-blank-partner.md), Rejected).
+- **Consequences:**
+  - No new scope and no new Drive call: every run already listed those names.
+  - The mover knows only the last 30 days (the trash). A club with no other report in that time, or with two partners in it, is `NO_PARTNER`: its folder is moved by hand.
+  - The live mover changes on Ryan's go (the plan's Rollout).
