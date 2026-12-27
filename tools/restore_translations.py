@@ -7,9 +7,11 @@ strings but resets its `language` property - the list of languages the
 switcher offers - to English only. So a fresh regional clone LOOKS
 English-only even though the ten translations are sitting in it. This copies
 the `language` property from a source form (the template by default) onto a
-target, and, only where a language's strings are actually missing on the
-target, the strings too (via the undocumented but working
-GET/POST /form/{id}/translations endpoint).
+target, and, only for a language in which the target lacks one of the source's
+keys (never judged by the number of entries), the strings too (via the
+undocumented but working GET/POST /form/{id}/translations endpoint). The
+target's own texts and extra keys are kept. RESTORED means the target offers the
+source's languages and holds every source key; otherwise MISMATCH (non-zero).
 
 Only translated languages are ever posted (es, fr, th, …), never the English
 "en"/"base" entries: those are just the source texts and on the template they
@@ -74,6 +76,14 @@ def describe(form_id, client, store=None):
     tr = translations.read_store(client, form_id) if store is None else store
     langs = {k: len(v) for k, v in tr.items() if k not in ENGLISH_KEYS}
     return lang.get("options", ""), langs
+
+
+def missing_keys(source, target):
+    """{language: how many of `source`'s keys `target` lacks}, both translation stores: only
+    the translated languages (never base/en) that lack at least one."""
+    lacking = {lang: len(set(d) - set(target.get(lang, {})))
+               for lang, d in source.items() if lang not in ENGLISH_KEYS}
+    return {lang: n for lang, n in lacking.items() if n}
 
 
 def load_saved(path, form_id):
@@ -184,11 +194,10 @@ def main():
     src_lang = language_property(args.source, client)
     src_tr = translations.read_store(client, args.source)
     have = translations.read_store(client, args.form)
-    payload = {k: v for k, v in src_tr.items()
-               if k not in ENGLISH_KEYS and len(have.get(k, {})) < len(v)}
+    missing = missing_keys(src_tr, have)
     print(f"source {args.source}: languages offered: {src_lang.get('options')}")
     print(f"   language property: {'same already' if options == src_lang.get('options') else 'will be copied'}")
-    print(f"   translated strings to post: {({k: len(v) for k, v in payload.items()}) or 'none (target already has them)'}")
+    print(f"   missing translated strings to post: {missing or 'none (target already has them)'}")
 
     if not args.apply:
         print("\nDRY RUN - re-run with --apply to write")
@@ -197,23 +206,26 @@ def main():
     if options != src_lang.get("options"):
         client.put_json(f"/form/{args.form}/properties",
                         {"properties": {"language": [src_lang]}}, "set language property")
-    after = None
-    if payload:
+    if missing:
         # POST replaces each language's dictionary: send existing + source strings, the
         # target's store saved first
         merged = {}
-        for lang, d in payload.items():
-            merged[lang] = dict(d)
+        for lang in missing:
+            merged[lang] = dict(src_tr[lang])
             merged[lang].update(have.get(lang, {}))
         saved = translations.save_store(args.form, have, backup.stamp())
         print(f"store saved: {os.path.relpath(saved, translations.REPO)}")
         after = translations.replace_languages(client, args.form, merged, "post translations", saved)
+    else:
+        after = translations.read_store(client, args.form)
 
     options, langs = describe(args.form, client, after)
-    ok = options == src_lang.get("options") and all(
-        langs.get(k, 0) >= len(v) for k, v in src_tr.items() if k not in ENGLISH_KEYS)
+    still_missing = missing_keys(src_tr, after)
+    ok = options == src_lang.get("options") and not still_missing
     print(f"\nafter: languages offered: {options}")
     print(f"   translated strings: {langs}")
+    if still_missing:
+        print(f"   source strings still missing: {still_missing}")
     print("RESTORED" if ok else "MISMATCH - compare with the source in the builder")
     sys.exit(0 if ok else 1)
 

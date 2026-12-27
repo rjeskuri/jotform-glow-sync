@@ -9,7 +9,11 @@ Through main() on a fake Jotform (no network; backups/ in a temporary folder): t
 current store saved first, never over the file restored from; each differing language posted
 WHOLE, a replace; English base/en never posted; a language only the live store has left alone;
 the re-read), a re-read that does not match, and the refusals (no such file, not JSON, not a
-store, another form's file, --source beside --from-file). Fictional strings only.
+store, another form's file, --source beside --from-file).
+
+And the copy from a source form (RestoreFromSource, #272): which languages are posted, and when
+the run says RESTORED, both by the source keys the target lacks, never by counting entries.
+Fictional strings only.
 """
 import contextlib
 import copy
@@ -138,8 +142,8 @@ SCENARIOS = {
 }
 
 
-class RestoreFromFile(unittest.TestCase):
-    """restore_translations.py --form <id> --from-file <saved store> [--apply]."""
+class ToolCase(unittest.TestCase):
+    """main() on a Fake, with backups/ in a temporary folder."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -190,6 +194,10 @@ class RestoreFromFile(unittest.TestCase):
         return [ln for ln in out.splitlines()
                 if re.search(rf"(?<![\w-]){re.escape(lang)}(?![\w-])", ln)
                 and re.search(r"differ|added|removed", ln)]
+
+
+class RestoreFromFile(ToolCase):
+    """restore_translations.py --form <id> --from-file <saved store> [--apply]."""
 
     # -- broad behaviour ---------------------------------------------------------------------
 
@@ -445,6 +453,110 @@ class RestoreFromFile(unittest.TestCase):
         self.assertNotIn("unrecognized", text)
         self.assertEqual((fake.posts, fake.puts), ([], []))
         self.assertEqual(self.files(), before_files)
+
+
+# A source and a target form each. `merged`: the languages the target lacks a source key of, each
+# with the whole dictionary it must hold afterwards (the target's own text and extra keys kept).
+# Every other language must not be posted.
+COPIES = {
+    "the template, by default": {
+        "form": glow_forms.REGIONALS["Africa"], "source": glow_forms.TEMPLATE, "argv": [],
+        "from": {**english(["Session notes"]),
+                 "es": {k("A"): "a-es", k("B"): "b-es"},
+                 "fr": {k("A"): "a-fr", k("B"): "b-fr"},
+                 "pt": {k("A"): "a-pt", k("B"): "b-pt"},
+                 "hi": {k("A"): "a-hi"}},
+        "live": {**english(),
+                 "es": {k("A"): "a-es own", k("C"): "c-es own"},                  # as many keys
+                 "fr": {k("A"): "a-fr", k("C"): "c-fr own", k("D"): "d-fr own"},  # more keys
+                 "pt": {k("A"): "a-pt own", k("B"): "b-pt"},                      # complete
+                 "th": {k("A"): "a-th own"}},                                     # the target's only
+        "merged": {"es": {k("A"): "a-es own", k("B"): "b-es", k("C"): "c-es own"},
+                   "fr": {k("A"): "a-fr", k("B"): "b-fr", k("C"): "c-fr own", k("D"): "d-fr own"},
+                   "hi": {k("A"): "a-hi"}},
+    },
+    "another form (--source)": {
+        "form": glow_forms.REGIONALS["Asia"], "source": glow_forms.REGIONALS["Africa"],
+        "argv": ["--source", glow_forms.REGIONALS["Africa"]],
+        "from": {**english(["Notes"]),
+                 "es": {k("A"): "a-es", k("B"): "b-es", k("C"): "c-es"},
+                 "fa": {k("A"): "a-fa", k("B"): "b-fa", k("C"): "c-fa"},
+                 "ne": {k("A"): "a-ne"}},
+        "live": {**english(),
+                 "es": {k("A"): "a-es", k("B"): "b-es", k("C"): "c-es", k("E"): "e-es own"},
+                 "fa": {k("D"): "d-fa own", k("E"): "e-fa own", k("F"): "f-fa own"},
+                 "ne": {k("B"): "b-ne own", k("C"): "c-ne own"}},
+        "merged": {"fa": {k("A"): "a-fa", k("B"): "b-fa", k("C"): "c-fa", k("D"): "d-fa own",
+                          k("E"): "e-fa own", k("F"): "f-fa own"},
+                   "ne": {k("A"): "a-ne", k("B"): "b-ne own", k("C"): "c-ne own"}},
+    },
+}
+
+
+class RestoreFromSource(ToolCase):
+    """restore_translations.py --form <id> [--source <form>] [--apply]: a language is repaired
+    when the target lacks one of the source's keys, however many entries it has (#272)."""
+
+    def copy_case(self, key):
+        sc = copy.deepcopy(COPIES[key])
+        fake = Fake(self.folder, {sc["source"]: copy.deepcopy(sc["from"]),
+                                  sc["form"]: copy.deepcopy(sc["live"])})
+        return sc, ["--form", sc["form"], *sc["argv"]], fake
+
+    def test_dry_run_names_the_languages_missing_a_source_key(self):
+        for key in COPIES:
+            with self.subTest(source=key):
+                sc, argv, fake = self.copy_case(key)
+                code, out = self.run_tool(argv, fake)
+                self.assertIn(code, (0, None), out)
+                to_post = " ".join(ln for ln in out.splitlines() if "to post" in ln)
+                langs = (set(sc["from"]) | set(sc["live"])) - {"base", "en"}
+                named = {x for x in langs if re.search(rf"(?<![\w-]){x}(?![\w-])", to_post)}
+                self.assertEqual(named, set(sc["merged"]), out)
+                self.assertEqual((fake.posts, fake.puts, self.files()), ([], [], set()))
+
+    def test_apply_adds_the_missing_keys_and_keeps_the_targets_own_entries(self):
+        for key in COPIES:
+            with self.subTest(source=key):
+                sc, argv, fake = self.copy_case(key)
+                code, out = self.run_tool([*argv, "--apply"], fake)
+                self.assertEqual(fake.posted(sc["form"]), sc["merged"], out)
+                self.assertEqual(fake.stores[sc["form"]], {**sc["live"], **sc["merged"]})
+                self.assertEqual(fake.stores[sc["source"]], sc["from"])      # only read
+                self.assertEqual(code, 0, out)
+                self.assertIn("RESTORED", out)
+                self.assertNotIn("MISMATCH", out)
+
+    def test_a_target_with_every_source_key_is_left_alone(self):
+        # its own wording, extra keys and shorter English maps are no reason to post
+        form = glow_forms.REGIONALS["Latin America"]
+        source = {**english(["Session notes"]), "es": {k("A"): "a-es", k("B"): "b-es"},
+                  "fr": {k("A"): "a-fr"}}
+        live = {**english(), "es": {k("A"): "a-es own", k("B"): "b-es"},
+                "fr": {k("A"): "a-fr", k("C"): "c-fr own"}}
+        fake = Fake(self.folder, {glow_forms.TEMPLATE: source, form: copy.deepcopy(live)})
+        code, out = self.run_tool(["--form", form, "--apply"], fake)
+        self.assertEqual((code, fake.posts, self.files()), (0, [], set()), out)
+        self.assertEqual(fake.stores[form], live)
+        self.assertIn("RESTORED", out)
+
+    def test_a_source_key_still_missing_after_the_post_is_a_mismatch(self):
+        # the target's own keys make up the number: as many entries as the source, or more
+        source = {**english(), "es": {k("A"): "a-es", k("B"): "b-es", k("D"): "d-es"},
+                  "hi": {k("A"): "a-hi", k("B"): "b-hi", k("C"): "c-hi"}}
+        live = {**english(), "es": {k("A"): "a-es", k("C"): "c-es own"},
+                "hi": {k("E"): "e-hi own", k("F"): "f-hi own"}}
+        for form, lang, dropped in ((glow_forms.REGIONALS["Africa"], "es", k("B")),
+                                    (glow_forms.REGIONALS["Asia"], "hi", k("C"))):
+            with self.subTest(lang=lang):
+                fake = Fake(self.folder, {glow_forms.TEMPLATE: copy.deepcopy(source),
+                                          form: copy.deepcopy(live)}, drop={lang: dropped})
+                code, out = self.run_tool(["--form", form, "--apply"], fake)
+                self.assertIn(lang, fake.posted(form))                       # it was sent
+                self.assertNotIn(dropped, fake.stores[form][lang])           # and did not stay
+                self.assertNotIn(code, (0, None), out)
+                self.assertIn("MISMATCH", out + str(code))
+                self.assertNotIn("RESTORED", out)
 
 
 if __name__ == "__main__":
