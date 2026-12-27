@@ -16,10 +16,14 @@ Roster (no active row, by glow.sync's own rule: "Deactivating a club"), each mat
 the attendance processor matches question 5 - the plain name, or `<club> - <partner>` when a Club
 account carries it ("Club names two partners share"), compared with glow.salesforce.sf_match; of two
 Club accounts of the name, the club's is the one under its partner's account (glow/sf_partners.csv).
+A lone account of the plain name is the club's only under that parent too (#271): under another
+partner of the map it is that partner's club's, so the retired club has no account of its own and is
+skipped, with one printed line.
 And the accounts of the partners marked `no` in the Partners tab's `jotform` column ("Clubs that do
-not use Jotform"). A deactivated club with no account or with twins the parent does not tell apart,
-a marked partner missing from the map, and a Partners export without the `jotform` column each stop
-the run naming what to fix: nothing is guessed. Before every Account script, dryRun, flag and clear alike,
+not use Jotform"). A deactivated club with no account of its name, with twins the parent does not tell
+apart or with a lone account whose parent does not say whose it is, a marked partner missing from the
+map, and a Partners export without the `jotform` column each stop the run naming what to fix: nothing
+is guessed. Before every Account script, dryRun, flag and clear alike,
 the tool runs the household-naming guard (Ryan, 2026-10-26): one SOQL count of the NPSP Households Settings
 rows with Automatic Household Naming on, `SELECT COUNT() FROM npo02__Households_Settings__c WHERE
 npo02__Advanced_Household_Naming__c = true` - every row, the org default's, a profile's or a user's - since
@@ -37,7 +41,7 @@ Mobile or Other phone set (Preferred_Phone__c rewrites Phone), a Volunteers web 
 
 Modes: dryRun (the batch counts and writes nothing), flag, clear (the rollback: both flags false). The
 output and the script carry counts and record ids only: never a girl's name, and no club's or
-partner's name but in a refusal naming what to fix.
+partner's name but in a refusal naming what to fix and in the output's line on a skipped club.
 """
 import argparse
 import os
@@ -87,13 +91,16 @@ RUNBOOK = 'RUNBOOK "Duplicate and obsolete records in Salesforce"'
 def deactivated_club_ids(roster_csv, accounts, partners):
     """The Account ids of the clubs deactivated in the Roster export (no active row: glow.sync.roster_pairs),
     each matched to its Club account (`accounts`: plain records with Id, Name, RecordTypeId, ParentId;
-    `partners`: glow.salesforce.read_partners' map). No repeats. A club with no account, or with twins the
-    parent does not tell apart, is refused naming the club."""
+    `partners`: glow.salesforce.read_partners' map). No repeats. A club whose name only another partner's
+    account carries is skipped, with one printed line (club_account). A club with no account of its name, or
+    with one or more the parent does not place, is refused naming the club."""
     clubs = [a for a in accounts if a.get("RecordTypeId") == CLUB_RECORD_TYPE]
     out = {}
     for (partner, club), active in sorted(roster_pairs(roster_csv).items()):
         if not active:
-            out.setdefault(club_account(partner, club, clubs, partners)["Id"], None)
+            account = club_account(partner, club, clubs, partners)
+            if account:
+                out.setdefault(account["Id"], None)
     return list(out)
 
 
@@ -101,21 +108,37 @@ def club_account(partner, club, clubs, partners):
     """The Club account of a Roster club: the one named as question 5 sends the club (`<club> - <partner>`
     when a Club account carries that name, else the plain name), compared as the attendance processor
     compares (sf_match: the Roster's name trimmed, capitals ignored one character to one, the Account's
-    name as it is). Of two of the name, the one under the club's partner's account."""
+    name as it is). Of two of the name, the one under the club's partner's account. A lone one of the plain
+    name is the club's under that parent alone; under another partner of the map the club has no account of
+    its own: None, after a printed line naming both (#271)."""
     long_name = club + SF_NAME_SEP + partner
     found = [a for a in clubs if sf_match(long_name, a.get("Name") or "")]
+    if len(found) == 1:
+        return found[0]                                     # the name itself says whose it is
     if not found:
         found = [a for a in clubs if sf_match(club, a.get("Name") or "")]
     if not found:
         raise Refused(f"'{club}' ({partner}) is deactivated in the Roster but no Club account carries its name as "
                       f"question 5 sends it, '{club}' or '{long_name}': give the club its account, or fix the name "
                       f"first ({RUNBOOK}; \"Club accounts in Salesforce\")")
-    if len(found) == 1:
-        return found[0]
     partner_id = (partners.get(key(partner)) or (None,))[0]
     under = [a for a in found if a.get("ParentId") and a["ParentId"] == partner_id]
     if len(under) == 1:
         return under[0]
+    if len(found) == 1:
+        lone = found[0]["Id"]
+        owner = dict(partners.values()).get(found[0].get("ParentId"))
+        if partner_id and owner:
+            print(f"skipped: '{club}' ({partner}) is deactivated in the Roster and has no Club account of its own: "
+                  f"{lone} carries its name under {owner}, so it is not taken for this club's")
+            return None
+        if not partner_id:
+            fix = f"'{partner}' is not in glow/sf_partners.csv: add the partner's account to the map first"
+        else:
+            fix = ("its parent is blank or no partner's account in glow/sf_partners.csv: give it the right parent, "
+                   "or add the parent's partner to the map first")
+        raise Refused(f"'{club}' ({partner}) is deactivated in the Roster and one Club account carries its name, "
+                      f"{lone}, but nothing says whose it is - {fix} ({RUNBOOK}; \"Club accounts in Salesforce\")")
     ids = ", ".join(sorted(a["Id"] for a in (under or found)))
     raise Refused(f"'{club}' ({partner}) is deactivated in the Roster but {len(found)} Club accounts carry its name "
                   f"and the parent does not tell them apart: {ids} - re-parent the stray first "
