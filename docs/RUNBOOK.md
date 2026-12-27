@@ -4424,7 +4424,8 @@ VPN off, after a check-only, on Ryan's go:
 - The 21 Monthly reports (the 20 on D1-D5 and item 19) are restored by a deploy from a fresh
   retrieve with #209's `DHIS2__c$Account__c` criteria items removed, or from #209's own
   `data/sf_us_partners_2026-11-05/before/` only while a fresh retrieve equals `after/`.
-- It comes last: #270's rollback first, then #267's, then this one ("Rollback of #270", below).
+- It comes last: #274's rollback first (GLOW Club Each Week only), then #270's, then #267's, then
+  this one ("Rollback of #274", below).
 - The copies in Decommissioned (tagged `#209`) are the record of what the reports were, not the
   restore; item 11's metadata copy stays there too.
 - Never from an older build or retrieve. Nothing is deleted.
@@ -4469,7 +4470,8 @@ Rollback of #267 ([plan](plans/2026-11-25-sf-us-monthly-totals.md#rollback); DEC
   and the Period item removed, or from #267's own `data/sf_us_monthly_2026-11-25/before/` only
   while a fresh retrieve of the six equals `after/`.
 - It comes after #270's rollback (below): on its own it would leave Angelo Patri and Holbrook
-  counted on the six in every month, #209's item there naming only the four.
+  counted on the six in every month, #209's item there naming only the four. On GLOW Club Each Week
+  #274's rollback comes before both.
 - The copies in Decommissioned (tagged `#267`) are the record of what the reports were, not the
   restore.
 - Never from an older build or retrieve. Nothing is deleted.
@@ -4504,6 +4506,7 @@ DECISIONS 2026-12-04), deployed 2026-12-04 on Ryan's go (deploy `0AfRP000002lhmj
 Rollback of #270 ([plan](plans/2026-12-04-sf-two-us-partners.md#rollback); DECISIONS
 2026-10-16), VPN off, after a check-only, on Ryan's go:
 - The order is #270 first, then #267, then #209: each one edits the filter the one before it left.
+  On GLOW Club Each Week #274's rollback comes before all three (below).
 - The eight reports are restored by a deploy from a fresh retrieve with the two names put back in
   the `DHIS2__c$Account__c` item, or from #270's own `data/sf_us_monthly_2026-11-30/before/` only
   while a fresh retrieve of the report equals `after/`.
@@ -4517,6 +4520,46 @@ Rollback of #270 ([plan](plans/2026-12-04-sf-two-us-partners.md#rollback); DECIS
   (`01ZRP000006iWqL2AU`) too.
 - The copies in Decommissioned (tagged `#270`) are the record of what the reports were, not the
   restore.
+- Never from an older build or retrieve. Nothing is deleted.
+
+**The week totals** (#274, Ryan, 2026-12-07: on D1 Monthly Max did not match the weeks beside it;
+[plan and Result](plans/2026-12-07-sf-weekly-totals.md); DECISIONS 2026-12-07), deployed 2026-12-07
+on Ryan's go (deploy `0Afj20000008qXhCAI`, check-only `0Afj20000008qMPCAY`) and read back:
+- A week total, the formula field `Week_N_Total__c` (N = 1 to 5) on `DHIS2__c`, adds the week's seven
+  entries in the Monthly Report form, (i) to (vii), a blank as zero. Entry (i) is `Week_N__c`; the
+  others are `Week_N_attended_ii__c` to `Week_N_attended_vii__c`.
+- Monthly Max (`Monthly_Total__c`) is the largest of the month's five week totals, not a sum of
+  weeks: a sum would count a girl once for every week she came.
+- #274 made three changes:
+  - the week columns of GLOW Club Each Week (item 4) and of D1's table show `Week_1_Total__c` to
+    `Week_5_Total__c` in place of `Week_1__c` to `Week_5__c`, each week's first entry;
+  - the five formulas also add `Week_N_attended_vi__c` and `Week_N_attended_vii__c`, so every report
+    that sums Monthly Max moved up;
+  - the interactive dashboard's weekly tile reads the week totals ("Interactive dashboard in
+    Salesforce", below).
+- In each row of GLOW Club Each Week Monthly Max equals the largest week. The exception is a partner
+  with two Monthly Reports for one month: the row sums the two, and its Monthly Max can be larger.
+
+Rollback of #274 ([plan](plans/2026-12-07-sf-weekly-totals.md#rollback); DECISIONS 2026-10-16), VPN
+off, after a check-only, on Ryan's go:
+- On GLOW Club Each Week (`00ORP000005ufOz2AI`), which all four tickets changed, the order is #274
+  first, then #270, then #267, then #209.
+- Each of the three changes can be undone alone, by a deploy from a fresh retrieve with only #274's
+  lines put back:
+  - the columns: `Week_1__c` to `Week_5__c` in the report and in D1's table (`01ZRP000006iWqL2AU`);
+  - the formulas: the five `Week_N_Total__c` without `Week_N_attended_vi__c` and
+    `Week_N_attended_vii__c`; Monthly Max then drops in every report that sums it (at the deploy, 894
+    for 2026 and 974 for 2025);
+  - the weekly tile: `Week_1__c` to `Week_5__c` in `GlowTilesController.getWeeklyAttendanceTotals`,
+    the check-only and the deploy with `GlowTilesControllerTest`.
+- Each component is deployed by name with `-m`, never the whole folder: #274's `before/` also holds
+  components it did not change.
+- D1 has no copy (it is dynamic, the org is at its limit of 5 dynamic dashboards, and the API refused
+  with HTTP 400): its rollback is `data/sf_weekly_totals_2026-12-07/before/`, which shows the lines to
+  put back and is deployed as it is only while a fresh retrieve of D1 equals `after/`.
+- The report's copy in Decommissioned (`00Oj2000000L7BNEA0`, tagged `#274`) is the record of what it
+  was, not the restore.
+- Then retrieve again, compare, and refresh D1.
 - Never from an older build or retrieve. Nothing is deleted.
 
 ### Decommissioned
@@ -5036,11 +5079,11 @@ Rosters Uploaded On DR By M" (`00ORP000005rTk92AE`), "Collection of Attendance R
 After #75's fix, D1 had three components, one per kept item on it, each titled with its report's
 label (labels unchanged, #70); #196 added a fourth, the overall chart (below):
 
-| Item | GLOW's measure | Report (component title) | What it counts on `DHIS2__c` | Component | SOQL signal, September 2026 (run 2026-10-24) |
+| Item | GLOW's measure | Report (component title) | What it counts on `DHIS2__c` | Component | SOQL signal, September 2026 (run 2026-10-24, item 4's 2026-12-27) |
 |---|---|---|---|---|---|
 | 1 | Whether attendance rosters were collected | "Collection of Attendance Roster by Month" (`00ORP000004RJYv2AO`) | The Monthly Reports with the checkbox `Attendance_submitted_electronically__c` ticked: the report filters it true and counts records (Ryan, 2026-10-23 on #74), in place of `collect_last_month_s_attendance__c`, blank since October 2025 | Bar chart: the record count per partner and month | `SELECT COUNT(Id) FROM DHIS2__c WHERE Period__c = 2026-09-01 AND Account__c != null AND (NOT Account__r.Name LIKE '%test%') AND Attendance_submitted_electronically__c = true` = 21 |
-| 3 | Monthly attendance totals | "Participation by Month and Partner" (`00ORP000005rSbB2AU`) | `Monthly_Total__c` ("Monthly Max", the largest of the partner's week counts), summed | Bar chart: the sum per partner and month | `SELECT COUNT(Id), SUM(Monthly_Total__c) FROM DHIS2__c WHERE Period__c = 2026-09-01 AND Account__c != null AND (NOT Account__r.Name LIKE '%test%')` = 42 records, sum 4,861 |
-| 4 | Weekly attendance totals | "GLOW Club Each Week" (`00ORP000005ufOz2AI`) | `Week_1__c` to `Week_5__c` (the partner's count for each week, typed into the Monthly Report) and `Monthly_Total__c`, each summed, on the Monthly Reports whose `Monthly_Total__c` is neither blank nor 0 (the report's own two filters, kept) | Lightning table: the partner, the month, the sums of Weeks 1-5 and of Monthly Max | `SELECT COUNT(Id), SUM(Week_1__c), SUM(Week_2__c), SUM(Week_3__c), SUM(Week_4__c), SUM(Week_5__c), SUM(Monthly_Total__c) FROM DHIS2__c WHERE Period__c = 2026-09-01 AND Account__c != null AND (NOT Account__r.Name LIKE '%test%') AND Monthly_Total__c != null AND Monthly_Total__c != 0` = 36 records; weeks 2,428, 1,676, 1,492, 1,314 and 518; sum 4,861 |
+| 3 | Monthly attendance totals | "Participation by Month and Partner" (`00ORP000005rSbB2AU`) | `Monthly_Total__c` ("Monthly Max", the largest of the partner's week totals), summed | Bar chart: the sum per partner and month | `SELECT COUNT(Id), SUM(Monthly_Total__c) FROM DHIS2__c WHERE Period__c = 2026-09-01 AND Account__c != null AND (NOT Account__r.Name LIKE '%test%')` = 42 records, sum 4,861 |
+| 4 | Weekly attendance totals | "GLOW Club Each Week" (`00ORP000005ufOz2AI`) | `Week_1_Total__c` to `Week_5_Total__c` (the partner's total for each week, "The week totals", above) and `Monthly_Total__c`, each summed, on the Monthly Reports whose `Monthly_Total__c` is neither blank nor 0 (the report's own two filters, kept) | Lightning table: the partner, the month, the sums of the five week totals and of Monthly Max | `SELECT COUNT(Id), SUM(Week_1_Total__c), SUM(Week_2_Total__c), SUM(Week_3_Total__c), SUM(Week_4_Total__c), SUM(Week_5_Total__c), SUM(Monthly_Total__c) FROM DHIS2__c WHERE Period__c = 2026-09-01 AND Account__c != null AND (NOT Account__r.Name LIKE '%test%') AND Monthly_Total__c != null AND Monthly_Total__c != 0` = 42 records; weeks 3,985, 4,483, 4,519, 4,617 and 1,416; sum 5,508 |
 
 - Item 2, "Attendance rosters uploaded on the Drive" (report "Attendance Roster Uploaded on DR by
   M&P", `00ORP000005rTiX2AU`), is retired from D1 and its report moves to Decommissioned after
@@ -5061,7 +5104,8 @@ label (labels unchanged, #70); #196 added a fourth, the overall chart (below):
   total row and no subtotals: `showTotal` is false on all 8 columns, the Sum Monthly Max
   (`Monthly_Total__c`) column included. The totals are off because adding the weekly counts
   across weeks and months double-counts girls who attend several sessions, and the same goes for
-  the sum of Monthly Max over months (GLOW, 2026-11-02).
+  the sum of Monthly Max over months (GLOW, 2026-11-02). Since #274 its week columns are the week
+  totals.
 - The overall chart (#196): D1's top component, full width, is the column chart "Overall
   Attendance by Month" on the new report "Overall Attendance by Month" (`00ORP000009p0FJ2AY`,
   `Overall_Attendance_by_Month`, in "GLOW Monthly Reports"), its values shown and no total; the
@@ -5104,12 +5148,13 @@ Partner Manager values changed by #196, Ryan 2026-11-02):
   2026-10-24 (#73), active. D1 runs as the viewer.
 
 #75's check (SOQL on `DHIS2__c` for the last complete month, the test-record rule in every query;
-numbers of 2026-10-24, and a Monthly Report filed or corrected later moves both sides):
+numbers of 2026-10-24 where no date is given, and a Monthly Report filed or corrected later moves both
+sides):
 - Each component: the signal in its row above equals the component's total.
 - One partner's month, "Mahila Margadarshi", September 2026:
-  `SELECT COUNT(Id), SUM(Monthly_Total__c), SUM(Week_1__c), SUM(Week_2__c), SUM(Week_3__c), SUM(Week_4__c), SUM(Week_5__c) FROM DHIS2__c WHERE Period__c = 2026-09-01 AND Account__c != null AND (NOT Account__r.Name LIKE '%test%') AND Account__r.Name = 'Mahila Margadarshi'`
-  = 1 record, Monthly Max 220, weeks 60, 61, 60, 25 and 0; with
-  `AND Attendance_submitted_electronically__c = true` added, 1.
+  `SELECT COUNT(Id), SUM(Monthly_Total__c), SUM(Week_1_Total__c), SUM(Week_2_Total__c), SUM(Week_3_Total__c), SUM(Week_4_Total__c), SUM(Week_5_Total__c) FROM DHIS2__c WHERE Period__c = 2026-09-01 AND Account__c != null AND (NOT Account__r.Name LIKE '%test%') AND Account__r.Name = 'Mahila Margadarshi'`
+  = 1 record, Monthly Max 220, weeks 213, 219, 220, 211 and 0 (2026-12-27); with
+  `AND Attendance_submitted_electronically__c = true` added, 1 (2026-10-24).
 - One manager's view: the filter value of the manager with User Id `005RP000000qlipYAA` shows 12
   partners over the 12 months and, for September 2026, 9 partners, Monthly Max 1,300 and 7
   ticked: the same queries with `AND Account__r.Assigned_Partner_Manager__c = '005RP000000qlipYAA'`
@@ -5123,7 +5168,10 @@ sides):
 - The overall chart equals
   `SELECT CALENDAR_MONTH(Period__c), SUM(Monthly_Total__c) FROM DHIS2__c WHERE In_Reporting_Year__c = true AND Account__c != null AND (NOT Account__r.Name LIKE '%test%') GROUP BY CALENDAR_MONTH(Period__c)`
   in every month: January 3,409, February 5,019, March 5,673, April 5,068, May 5,433, June 5,275,
-  July 4,856, August 4,826, September 5,385 and October 0 (3 early reports, no figure yet).
+  July 4,856, August 4,826, September 5,385 and October 0 (3 early reports, no figure yet). On
+  2026-12-27, moved by late and corrected reports and by #274, the query gives January 3,409, February
+  5,134, March 5,744, April 5,122, May 5,433, June 5,416, July 5,166, August 4,598, September 5,508,
+  October 5,504, November 5,731 and, from early reports, 26 for December.
 - September is the same as before #196: Salesforce's September Monthly Max with these filters was
   5,385 on 2026-11-02 (the 2026-11-02/03 handoff, quoted in ticket #201), and the overall chart
   shows 5,385. Item 3's September signal above, 4,861 on 2026-10-24, is older: September's
@@ -5175,8 +5223,9 @@ Rollback of #196 ([plan](plans/2026-11-02-sf-review-attendance.md#rollback); DEC
   `after/` (DECISIONS 2026-10-16).
 - D1 is dynamic and has no Decommissioned copy (the org is at its limit of 5 dynamic dashboards),
   so the dashboard is restored the same way, by deploying only its own file in that `before/`,
-  only while a fresh retrieve of it equals `after/` (nothing has changed it since #196's deploy),
-  or a fresh retrieve of it edited back, never from an older build or retrieve.
+  only while a fresh retrieve of it equals `after/`, or a fresh retrieve of it edited back, never
+  from an older build or retrieve. #274 changed D1's table on 2026-12-07, so only the second way is
+  left.
 - This rollback never deploys #75's `data/sf_dash_attendance_2026-10-24/before/` or `build/`.
 - The new report "Overall Attendance by Month" (`00ORP000009p0FJ2AY`) is not in `before/`, and
   D1 as `before/` has it shows no component on it: the report may stay, harmless, or move to
@@ -5926,16 +5975,17 @@ Rollback of #199 ([plan](plans/2026-11-02-sf-review-training.md#rollback)), in p
 ## Interactive dashboard in Salesforce
 
 - **When:** before a change to the interactive dashboard (#81, #82, #83), or to read how it counts.
-- **Status:** unchanged by this repo; last modified in the org: the Apex classes 2026-01-04, the LWC bundles 2026-01-13 (`glowTileWeeklyAttendance` 2026-01-22). Retrieved read-only 2026-10-21 (#69).
+- **Status:** #274 changed one method of `GlowTilesController` on 2026-12-07, on Ryan's go (Where it counts, below); the rest as of the read-only retrieve of 2026-10-21 (#69), last modified in the org: the other Apex classes 2026-01-04, the LWC bundles 2026-01-13 (`glowTileWeeklyAttendance` 2026-01-22).
 - **Dry run:** the check-only deploy (`--dry-run`) with the Apex tests.
 - **Apply:** the same deploy without `--dry-run`, Ryan's go (VPN off).
 - **Verify:** retrieve again and compare with the build.
-- **Rollback:** a fresh retrieve first, then the `before/` of that change (DECISIONS 2026-10-16).
+- **Rollback:** a fresh retrieve first, then the `before/` of that change (DECISIONS 2026-10-16); for #274, "Rollback of #274" in the section above.
 
 The LWC `glowDashboardShell` is the vendor's interactive dashboard on `DHIS2__c`. Its code is not
 in git: it lives only in the org, and the read-only retrieve of 2026-10-21 is in
-`data/sf_reporting_2026-10-21/before/` (`lwc/`, `classes/`, `staticresources/`, `tabs/`). Each
-Apex method, its signature and what it reads: [plan, Inventory](plans/2026-10-21-sf-reporting-inventory.md#inventory).
+`data/sf_reporting_2026-10-21/before/` (`lwc/`, `classes/`, `staticresources/`, `tabs/`);
+`GlowTilesController` as #274 left it is in `data/sf_weekly_totals_2026-12-07/after/`. Each
+Apex method, its signature and what it read on 2026-10-21: [plan, Inventory](plans/2026-10-21-sf-reporting-inventory.md#inventory).
 - **Where it is hosted:** the Lightning tab `Glow_Interactive_Dashboard`, a CustomTab whose
   `lwcComponent` is `glowDashboardShell`; no app lists the tab, and no Lightning page (FlexiPage)
   embeds the LWC (its `isExposed` is `false`).
@@ -5950,7 +6000,11 @@ Apex method, its signature and what it reads: [plan, Inventory](plans/2026-10-21
   The tests `GlowDemoControllerTest` and `GlowTilesControllerTest` cover 92.4% and 93.4% and
   assert nothing.
 - **Where it counts:**
-  - the Partner-Month count is `COUNT()` of `DHIS2__c` rows (`GlowTilesController.cls:156-163`),
+  - since #274 the weekly tile (`glowTileWeeklyAttendance`) shows the week totals:
+    `GlowTilesController.getWeeklyAttendanceTotals` adds `Week_1_Total__c` to `Week_5_Total__c`, in
+    place of `Week_1__c` to `Week_5__c`; its monthly bars read `Monthly_Total__c`, as before;
+  - the weekly tile was not checked in a browser after #274: only the deploy and its Apex test passed;
+  - the Partner-Month count is `COUNT()` of `DHIS2__c` rows (`GlowTilesController.cls:157-164`),
     rows rather than distinct partners;
   - there is no majority-across-months logic: the badge is one ratio over the whole range
     (`pct >= 50`, `glowTileActivity.js:26`);
