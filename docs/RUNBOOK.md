@@ -381,7 +381,7 @@ the automation: `AUTO_SYNC_APPLY=0` (or clear the two Script Properties).
 - **When:** before any live write to a form (the tools that write also snapshot on their own); a restore when a rules change must be undone.
 - **Dry run:** `restore_conditions.py` without `--apply`: what the snapshot holds against the live form, and any refusal.
 - **Apply:** `--apply`, Ryan's go.
-- **Verify:** the restore re-reads the form: `RESTORED: N conditions on the server (matches snapshot)`.
+- **Verify:** the restore re-reads the form: `RESTORED: N conditions on the server (matches snapshot)`. The rules are compared by content and order, not counted; `MISMATCH` (exit 1) says what differs.
 - **Rollback:** the restore below, or Jotform's Revision History; a restore is undone with the snapshot it took first.
 
 ```bash
@@ -402,7 +402,7 @@ rollback path. `backups/` holds rosters and never enters git.
   (`backups/<id>/*-<stamp>.json`, never over the `-latest` files, which may be the
   snapshot being restored) and prints the way back: `--from properties-<stamp>.json`.
 - It refuses a snapshot without conditions, and one with a rule whose terms or
-  action do not parse - `--force` does not override that. A snapshot whose rules
+  action are missing or do not parse - `--force` does not override that. A snapshot whose rules
   test a club the Club picker no longer offers is refused too; there `--force`
   restores anyway ("Club names two partners share", Restoring conditions).
 

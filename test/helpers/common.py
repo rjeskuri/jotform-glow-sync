@@ -525,9 +525,11 @@ class RestoreConditionsFixture:
     """restore_conditions.main() against a fake Jotform and a snapshot in a temporary backups/
     folder. RestoreConditionsGuard inherits it; other TestCases borrow run_restore
     (RestoreConditionsFixture.run_restore(self, ...)). After a run, self.restore_calls holds
-    the fake's calls in order and self.restore_files backups/999/ ({name: content})."""
+    the fake's calls in order and self.restore_files backups/999/ ({name: content}).
+    served: what the server holds after the PUT, given a copy of the rules it was sent
+    (default: those rules, as sent)."""
 
-    def run_restore(self, snapshot, questions, *extra):
+    def run_restore(self, snapshot, questions, *extra, served=None):
         import contextlib
         import io
         import tempfile
@@ -543,6 +545,8 @@ class RestoreConditionsFixture:
                 calls.append(("GET", path))
                 if path.endswith("/questions"):
                     return copy.deepcopy(questions)
+                if puts and served:
+                    return {"conditions": served(copy.deepcopy(puts[-1]))}
                 return {"conditions": puts[-1] if puts else [{"id": "live"}]}
 
             def put_json(self, path, payload, label):
