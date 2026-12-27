@@ -4987,7 +4987,11 @@ LAST_N_MONTHS:12` = 569, and `... WHERE YearMonth__c >= 202510 AND YearMonth__c 
 have no `Year__c`: `Period__c` is blank on them and `YearMonth__c` (blanks as zero) gives the
 bare month number (1 to 11), so neither count includes them. Two of the six (October and
 November, created 2025-11-28 and 2025-12-17) probably belong to the window and show only once an
-administrator fills in their year (not #128). Rollback: only once no report filters on
+administrator fills in their year (not #128). A year typed wrong hides a report the same way: two of
+October and November 2026 said 2027, and every dashboard left them out until 2026-12-27 (`Year__c`
+set to 2026 on Ryan's go, one record each, read back). To find the next one: `SELECT Id,
+Account__r.Name, Month__c, Year__c FROM DHIS2__c WHERE Period__c > TODAY OR Period__c = null`
+(expected: the six). Rollback: only once no report filters on
 `Period__c` (the dashboard tickets will), a destructive change of the field and the report
 type's column, each from a fresh retrieve (DECISIONS 2026-10-16). Plan, rollout and Result: [plan](plans/2026-10-24-dhis2-period-date.md).
 

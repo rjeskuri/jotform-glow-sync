@@ -244,3 +244,6 @@ refile_list_test` (from `test/`), `harness-red run`; `node test/drive_sync_test.
   trigger installed again. Every local copy of `RefileList` deleted (none was in `data/`).
 - Live: the re-filing of the Shared Drive's existing photo folders, 2026-11-24 05:17-06:35 UTC,
   Ryan's go.
+- 2026-12-16: steps 2 to 8 once more on Ryan's go, for the folders filed loose since then: 35 moved,
+  0 failures; four in Africa stayed (`exists`). 2026-12-27: those four held copies of photos already
+  filed, and went to Drive's trash ([#276's Result](2026-12-27-photo-blank-partner.md#result)).

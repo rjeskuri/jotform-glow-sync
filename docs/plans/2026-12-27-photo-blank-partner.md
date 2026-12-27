@@ -140,6 +140,15 @@ the company account.
 - No run was missed: the mover was off for three minutes, between two runs.
 - The retention code is complete in the live project since then, and off: #181-#191 were in `ca244e7`
   already, #265 came with these two files. #183 switches it on.
-- Still open: step 6, the folder of 2026-12-20 (Asia), moved by hand. And the live proof: no
-  blank-partner subfolder was waiting, so the first one to arrive shows the rule at work.
-- Live: the photo mover's `Plan.gs` and `Mover.gs`, 2026-12-27 07:39-07:42 UTC, Ryan's go.
+- Step 6, 08:15 UTC, at Ryan's request ("fix the loose photos for me"): the folder of 2026-12-20
+  (Asia, one photo) got its full name and moved into its partner's `2026-12` folder; read back on
+  Drive by its id.
+- The four older loose folders in Africa, 08:16-08:18 UTC: #237's re-filing had left them, because a
+  folder of their name was already at the target. Each held one photo, a copy of the one filed for
+  that club and date: the same name, the same size to the byte. The four copies went to Drive's trash
+  (restorable for 30 days) and the filed photos were read back in place. No region has a loose
+  folder any more.
+- Still open, the live proof: no blank-partner subfolder was waiting, so the first one to arrive
+  shows the rule at work.
+- Live: the photo mover's `Plan.gs` and `Mover.gs`, 2026-12-27 07:39-07:42 UTC; five folders on the
+  Shared Drive, 08:15-08:18 UTC; both on Ryan's go.
