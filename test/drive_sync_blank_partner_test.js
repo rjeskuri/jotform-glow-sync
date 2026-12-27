@@ -21,6 +21,10 @@
  *       name; it merges into the folder of its name at that place, one in the region folder not counting.
  *   R6  The log: one NO_PARTNER line, with the region and the name, for each blank-partner layout
  *       name moved or merged directly into the region folder, dry run and real run; for no other name.
+ *       It names the place to move it to by hand: `<Region>/<Partner>/<YYYY-MM>`, the session's month
+ *       and `<Partner>` as it stands. None for a subfolder that waits or is refused (nothing of it is
+ *       filed yet), and none for a merge that moves no file, its photos all there already (the line
+ *       would come back every 15 minutes).
  *   R7  Drive is asked nothing it is not asked for the same name with its partner in it.
  *   R8  A run cut short by its time budget files a subfolder only where it read; a blank-partner one
  *       never in the region folder because the names were not all read: it waits for the next run.
@@ -599,6 +603,8 @@ function seedSubs(env, subs) {
 }
 const placeOf = row => [row.region].concat(row.want.includes('/20') ? row.want.split('/') : [], row.name);
 const isPlace = row => !!row.want && row.want.includes('/20');
+/** Where a NO_PARTNER line says to move it by hand (R6), the month from the name's one date, MM-DD-YYYY. */
+const byHand = row => row.region + '/<Partner>/' + row.name.replace(/^.*\| *(\d\d)-\d\d-(\d{4}).*$/, '$2-$1');
 
 /** What is wrong after a run. o.dry: a dry run; o.cut: its reading may have stopped early, so any subfolder may still wait. */
 function judge(env, rows, run, o) {
@@ -609,7 +615,7 @@ function judge(env, rows, run, o) {
   for (const row of rows) {
     if (!row.photo) continue;
     const tag = row.region + ' ' + JSON.stringify(row.name) + ': ';
-    const flagged = lines.filter(l => l.includes('NO_PARTNER') && l.includes(row.region) && l.includes(row.name)).length;
+    const flags = lines.filter(l => l.includes('NO_PARTNER') && l.includes(row.region) && l.includes(row.name)), flagged = flags.length;
     const m = env.items.get(row.photo), at = env.where(row.photo), home = [PREFIX + row.region, row.name];
     const stayed = same(at, home);
     if (o.dry) {
@@ -624,6 +630,7 @@ function judge(env, rows, run, o) {
     }
     if (row.want !== NO_PARTNER && flagged) wrong.push(tag + 'a NO_PARTNER line');
     if (row.want === NO_PARTNER && flagged !== 1 && !(o.cut && (o.dry || stayed))) wrong.push(tag + flagged + ' NO_PARTNER line(s), not one');
+    if (row.want === NO_PARTNER && flags.some(l => !l.includes(byHand(row)))) wrong.push(tag + 'its NO_PARTNER line does not name ' + byHand(row));
   }
   // two folders of one name at one place: one of them was made without looking there first
   const seen = new Set();
@@ -693,6 +700,32 @@ console.log('\npreviewMoves and moveSettledPhotos — where a blank-partner subf
     if (env.snapshot() !== before) dry.push('the dry run changed the Drive');
     none(label + ': the dry run\'s log', dry);
     none(label + ': filed there by the real run, and its log', judge(env, rows, runMover(env, 'moveSettledPhotos')));
+  }
+}
+
+console.log('\npreviewMoves and moveSettledPhotos — no partner known, and nothing filed this run: no NO_PARTNER line (R6)');
+{
+  const NAME = ' | Bright Stars | 10-30-2026 | 4', FILED = ' | Golden Wings | 11-06-2026 | 5';
+  /** `count` folders of its name directly in the region folder, each holding a photo of the same name and size. */
+  const there = (env, row, count) => {
+    const photo = env.items.get(row.photo);
+    for (let i = 0; i < count; i++) env.add(env.add(TGT.Africa, NAME, true), photo.name, false, { size: photo.size });
+  };
+  const CASES = [
+    ['still uploading: it waits', 'uploading', 0, /\bwaiting\b/],
+    ['its name twice in the region folder already: refused', 'live', 2, /\bREFUSED\b/],
+    ['its only photo already in the folder of its name in the region folder: kept, nothing moves', 'live', 1, /\bmerge\b.*\b0 file\(s\) in, 1 kept\b/],
+  ];
+  for (const [label, kind, count, how] of CASES) {
+    const env = fakeDrive();
+    // beside it, one that is filed in the region folder and has its line
+    const rows = seedSubs(env, [['Africa', kind, NAME, WAITS], ['Africa', 'live', FILED, NO_PARTNER]]);
+    there(env, rows[0], count);
+    for (const [entry, dry] of [['previewMoves', true], ['moveSettledPhotos', false]]) {
+      const run = runMover(env, entry);
+      const said = run.text.split('\n').some(l => l.includes('"' + NAME + '"') && how.test(l));
+      none(label + ', ' + entry, judge(env, rows, run, { dry, twins: true }).concat(said ? [] : ['the log does not say so: ' + run.text]));
+    }
   }
 }
 
