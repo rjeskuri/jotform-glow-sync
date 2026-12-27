@@ -80,7 +80,9 @@ On the Shared Drive, under each region folder:
   nothing of it moves until someone merges the two by hand.
 - A name that is not the new layout - every folder written before the integration edit
   (`<Club> <MM-DD-YYYY>`, or the club alone), a blank partner, a date that is not a real date -
-  stays directly in the region folder, exactly as today.
+  stays directly in the region folder, exactly as today. (Changed for a blank partner on
+  2026-12-27, #276: it is taken from the club's other subfolders when they all carry the same one,
+  [plan](2026-12-27-photo-blank-partner.md).)
 - Retention (90 days, #185) walks any depth: photos under `<Partner>/<YYYY-MM>/` age out as
   before, and the emptied month and partner folders go too once they are 90 days old. Its log
   names the region folders' direct subfolders, which become the partner folders.

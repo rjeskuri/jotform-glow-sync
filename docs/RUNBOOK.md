@@ -1413,7 +1413,7 @@ days, and after that Google deletes it.
 
 ## Photo mover
 
-- **When:** setting it up (once, before #63 points the forms' Drive integrations at its source folders), the template's test upload after #63, a `REFUSED`, `MOVE_FAILED`, `MERGE_FAILED`, `REMOVE_FAILED` or `RESCUE_FAILED` in the log, restoring a removed subfolder, or stopping it.
+- **When:** setting it up (once, before #63 points the forms' Drive integrations at its source folders), the template's test upload after #63, a `NO_PARTNER`, `REFUSED`, `MOVE_FAILED`, `MERGE_FAILED`, `REMOVE_FAILED` or `RESCUE_FAILED` in the log, restoring a removed subfolder, or stopping it.
 - **Status:** built offline 2026-10-21 (ticket #89); set up and its trigger installed 2026-10-23 ([plan](plans/2026-10-21-drive-photo-mover.md#result)); every real move then failed (Drive does not move a folder from My Drive into a Shared Drive), fixed in the repo 2026-10-24 (#132: the files move one by one into a folder made there) and pasted live by Ryan 2026-10-25; #144 (the emptied subfolders removed to the trash, and the rescue) built offline 2026-10-30, waiting for Ryan to confirm its rule and paste it, "Updating the live project (#144)" below.
 - **Dry run:** `previewMoves` in the standalone project's editor (as Ryan's company account): the log lists what would move, be removed (`would remove N`) and be rescued from the trash (`would rescue N`), by counts and folder names; nothing changes.
 - **Apply:** Ryan's go, after the template's integration (#63, "Photos" steps 1-2) and its test upload, before any regional form's: `moveSettledPhotos` by hand once, then `installTrigger` (every 15 minutes). Pushing the code: `drive-sync/README.md`, step 4 (Node 18, clasp 2.4.2; or paste by hand, below).
@@ -1431,11 +1431,16 @@ Setup, Script Properties and the push: `drive-sync/README.md`.
 a subfolder named `<Partner> | <Club Name> | <MM-DD-YYYY> | <Week>` (the week blank or left out
 for a special event) goes in `<Region>/<Partner>/<YYYY-MM>/`, the month from its session date;
 the mover finds the partner and month folders by name (one in the trash does not count) and
-makes them when missing. Any other name (`<Club> <MM-DD-YYYY>`, the club alone, a blank partner,
-a date that is not a real date) goes directly in the region folder, as before. The subfolder's
-own name never changes, and a same-name folder counts only at its own path (a merge, a
-`REFUSED`). The folders already on the Shared Drive stay where they are until their one-time
-re-filing ("Re-filing the existing folders (#237)", below: their names carry no partner).
+makes them when missing. A blank partner (`| <Club Name> | <MM-DD-YYYY> | <Week>`: question 331
+arrived blank; #276, in the repo since 2026-12-27, live once pasted,
+[plan](plans/2026-12-27-photo-blank-partner.md)) is taken from the names of the club's other
+submission subfolders in that region, live or in My Drive's trash (30 days), when they all carry
+the same one. None known, or two: directly in the region folder, with a `NO_PARTNER` line in the
+log. Any other name (`<Club> <MM-DD-YYYY>`, the club alone, a date that is not a real date) goes
+directly in the region folder, as before. The subfolder's own name never changes, and a same-name
+folder counts only at its own path (a merge, a `REFUSED`). The folders already on the Shared Drive
+stay where they are until their one-time re-filing ("Re-filing the existing folders (#237)",
+below: their names carry no partner).
 
 The order, each live step on Ryan's go (Ryan, 2026-10-22):
 
@@ -1584,6 +1589,22 @@ Rollback: delete `RETENTION_DAYS` (retention is off from the next run; the `RETE
 values are then unused and may be deleted); the code: the previous `Plan.gs` and `Mover.gs`,
 pushed or pasted back.
 
+**Updating the live project (#276)** (Ryan, on his go; the
+[plan](plans/2026-12-27-photo-blank-partner.md), Rollout). A blank partner is then taken from the
+club's other subfolders. The steps are the retention update's, above, 1 to 3, and it can be done in
+the same sitting. What differs:
+
+1. First renew the company clasp login (it had expired on 2026-12-27) and `clasp pull` the live
+   project: the backup and the rollback. Which version is live is not certain (the plan's Rollout).
+2. `removeTrigger`, then `Plan.gs` and `Mover.gs` pushed or pasted, pulled again and compared with
+   main; if they differ, paste. Leave `RETENTION_DAYS` unset: the two files hold the retention code
+   too, and it stays off.
+3. `previewMoves`: a blank-partner subfolder still in My Drive has its target path, or its
+   `NO_PARTNER` line. Then `installTrigger`, and read the next run's log (`0 failure(s)`).
+
+Rollback: the pulled files pushed or pasted back, or `removeTrigger`. A photo already filed stays
+where it is.
+
 What the log says, per region: `move N, merge N (F file(s) in, K kept), waiting N, refused N,
 remove N, rescue N`, then the folders by name (club and date; never a file's name or contents).
 A subfolder filed under a partner and month has its target after its name: `would move "<name>"
@@ -1615,9 +1636,15 @@ directly in the region folder has none.
 - **waiting**: a file changed less than 10 minutes ago, or another subfolder of the same name
   moved or merged files this run; the next run takes it (a backlog of same-name copies clears
   one per run).
+- **NO_PARTNER** (#276): `NO_PARTNER <Region> "<name>": …`. The subfolder's name has a blank partner,
+  and the names of its club's other subfolders in that region give none, or two. Its photos go
+  directly in the region folder. On the Shared Drive move that folder by hand into
+  `<Partner>/<YYYY-MM>/` (the line gives the month; the club's partner is in the Roster tab). The
+  run that files it logs the line, and so does a `previewMoves` before it.
 - **TIME_BUDGET**: the run stopped reading after about 2 minutes (half its budget), or stopped
   moving at 4.5; what it did not read is not touched, and the next run carries on (a move cut
-  short, its folder made and some files moved, is finished by the next run as a merge).
+  short, its folder made and some files moved, is finished by the next run as a merge). A region
+  whose subfolders were not all listed by then waits whole (#276).
 - **REFUSED**: two or more folders of that name on the Shared Drive already (at its path). Move
   or merge it by hand (pick the right folder), or rename one of the two there. `REFUSED "<name>"
   to <Region>/<Partner>/<YYYY-MM>: 2 folders named "<Partner>" in the region folder` (or `named

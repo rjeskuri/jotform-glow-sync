@@ -39,10 +39,14 @@ What it does and never does:
 - where (#225, [plan](../docs/plans/2026-11-19-photo-folders-partner-month.md)): a subfolder
   named `<Partner> | <Club Name> | <MM-DD-YYYY> | <Week>` (the week blank or left out for a
   special event; each form's Drive integration names it) goes in `<Partner>/<YYYY-MM>/` under
-  the region folder, the month from its session date (`Plan.gs` `photoPath_`); any other name
-  (`<Club Name> <MM-DD-YYYY>`, the club alone, a blank partner, a date that is not a real date)
-  directly in the region folder, as before. The partner and month folders are found by name
-  (one in the trash does not count) and reused, or made by the real run when missing
+  the region folder, the month from its session date (`Plan.gs` `photoPath_`). A blank partner
+  (`| <Club Name> | <MM-DD-YYYY> | <Week>`: question 331 arrived blank, #276,
+  [plan](../docs/plans/2026-12-27-photo-blank-partner.md)) is taken from the names of the club's
+  other submission subfolders in that region, live or in My Drive's trash, when they all carry the
+  same one (`partnersOf_`); none known, or two: directly in the region folder, with a `NO_PARTNER`
+  line in the log. Any other name (`<Club Name> <MM-DD-YYYY>`, the club alone, a date that is not a
+  real date) goes directly in the region folder, as before. The partner and month folders are
+  found by name (one in the trash does not count) and reused, or made by the real run when missing
   (`Drive.Files.create`, `supportsAllDrives`); two of one name at a level: that subfolder is
   refused and logged, nothing of it moves. The dry run makes nothing and logs the target path
   (`would move "<name>" to <Region>/<Partner>/<YYYY-MM>`). A same-name folder counts only at the
@@ -81,6 +85,7 @@ What it does and never does:
 
   | Line | Means |
   | --- | --- |
+  | `NO_PARTNER <Region> "<name>": …` | the name has a blank partner, and its club's other subfolders give none, or two (#276): filed directly in the region folder; on the Shared Drive move that folder by hand into `<Partner>/<YYYY-MM>/` |
   | `retention 90 days (due once … at or before <cutoff>)` | retention on; `retention off (RETENTION_DAYS not set)` when not |
   | `<Region>: retention 90 days: would trash N file(s) and M folder(s)` | the plan, both entry points; a line `under "<club subfolder>"` per subfolder, one for the photos `directly in the region folder` |
   | `<Region>: retention 90 days: trashed N file(s) and M folder(s)` | the real run: what went to the trash, the same lines under it |
@@ -93,11 +98,12 @@ What it does and never does:
   | `RETENTION_FAILED <step>: <error>` | a retention read failed: nothing previewed or trashed, an error after the moves (what was read is kept; the next run tries again) |
 
 Files: `Plan.gs` (the planner, pure, tested by `test/drive_sync_test.js` and, for the partner and
-month layout, `test/drive_sync_layout_test.js`), `Mover.gs` (the entry
-points), `Refile.gs` (the one-time re-filing of the folders already on the Shared Drive, below;
-tested by `test/drive_sync_refile_test.js`), `appsscript.json` (time zone America/New_York, the
-sheet's; the two scopes; the advanced Drive service `Drive`, v3), `.clasp.json.example` (the
-clasp link template), `.claspignore`.
+month layout, `test/drive_sync_layout_test.js` and, for a blank partner,
+`test/drive_sync_blank_partner_test.js`), `Mover.gs` (the entry points), `Refile.gs` (the one-time
+re-filing of the folders already on the Shared Drive, below; tested by
+`test/drive_sync_refile_test.js`), `appsscript.json` (time zone America/New_York, the sheet's; the
+two scopes; the advanced Drive service `Drive`, v3), `.clasp.json.example` (the clasp link
+template), `.claspignore`.
 
 ## Setup (once, Ryan)
 
