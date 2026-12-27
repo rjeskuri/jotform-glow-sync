@@ -1,7 +1,7 @@
 ---
 title: Duplicate and obsolete flags on Account and Contact, and Account duplicate rules that report only
 author: Claude (with Ryan's working answers of 2026-10-21)
-status: in-progress      # ticket #84; deployed 2026-10-22 on Ryan's go; step 8, the next day's batch check, pending
+status: done             # ticket #84; deployed 2026-10-22 on Ryan's go; step 8, the next day's batch check, skipped on his word 2026-10-23
 created: 2026-10-21
 intent: none - the SOW item (p.9) and GLOW's questions on it, ticket #84
 ---
@@ -253,5 +253,4 @@ Deployed 2026-10-22 on Ryan's go; step 8 pending. In order, counts and ids only:
 - Counts on 2026-10-22: 0 same-name-and-parent groups (`duplicate_account_groups`), 0 cross-type
   pairs, 0 Account DuplicateRecordSets - the same after a Club account was created by hand that
   day (ticket #66).
-- Step 8, the next day's batch check, is pending: due on or after 2026-10-23 (UTC), not yet run;
-  its counts are written here when it has.
+- Step 8, the next day's batch check: skipped on Ryan's word (ticket #84, 2026-10-23).

@@ -1,7 +1,7 @@
 ---
 title: The Club Roster Form's dropdowns refresh hourly, by an Apps Script trigger
 author: Claude (ticket #228, PR #234)
-status: accepted      # ticket #228; the push and the install wait on Ryan's go
+status: done             # ticket #228; pushed and installed 2026-11-20 (Result)
 created: 2026-11-19
 intent: ticket #228 - a roster change made by a tool reaches the Club Roster Form without someone running the menu item
 ---
@@ -76,5 +76,8 @@ On Ryan's go, after the PR has landed and `appsscript/` is committed and clean.
 
 ## Result
 
-Pending: not pushed, not installed. To be filled in with the push commit, Ryan's go, the install
-time (UTC), the Triggers panel read-back and the first Executions entries.
+- Pushed 2026-11-20 (tag `appsscript-deployed-2026-11-20`, `b1cf59b`); the triggers were installed
+  the same day (the Audit tab's `installTriggers` row, read 2026-12-27). `appsscript/` has not
+  changed since.
+- 2026-12-21, the day six clubs were deactivated by the tool: two `syncFormChoices` rows updated
+  dropdowns (2, then 1). The Triggers panel and the Executions list were not read.

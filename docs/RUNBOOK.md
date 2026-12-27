@@ -83,6 +83,11 @@ headings, so a heading is never renamed (`make check` runs
 | U.S | `262382706852058` | https://form.jotform.com/262382706852058 |
 | Template (every logic change lands here first) | `262352490535154` | not for mentors |
 
+The training form, for practice only (since 2026-12-22): `263542032087049`,
+https://form.jotform.com/263542032087049, "Practice Attendance Form". A clone of the template with
+three made-up clubs and no real name; it sends nothing to Salesforce or Google Drive. The sync never
+touches it (it is not in `glow/forms.py`), so a change to the template does not reach it.
+
 The same ids live in `glow/forms.py`, in Python only (Apps Script never calls
 Jotform; its copy went on 2026-10-09). The tools that keep a table of their own
 for its order or labels (`tools/auto_sync.py` `REGIONAL_FORMS`,
@@ -2330,7 +2335,7 @@ is one monthly batch on the partner account, never per club (2026-10-19,
 
 ## Deactivating a club
 
-- **When:** a club whose girls stopped coming; a whole region's clubs, after its form is disabled.
+- **When:** a club whose girls stopped coming; a whole region's clubs, after its form is disabled; a row on the request sheet (the Google Sheet "Club deactivation requests", in Ryan's company Drive), which is a request, not a go.
 - **Status:** built 2026-10-07 ([plan](plans/2026-10-06-clubs-off-jotform.md), C).
 - **Dry run:** `tools/deactivate_clubs.py --partner … --check-only`, then without `--apply`.
 - **Apply:** `--reason … --apply`, Ryan's go; then the dropdown refresh (hourly, or the menu **Update form dropdowns from the Roster** for at once), and the club's Salesforce Account flagged `Obsolete_Record__c` (one record, Ryan's go) so the not-submitted lists leave it out ("Duplicate and obsolete records in Salesforce").
@@ -2686,7 +2691,7 @@ wording; forms built before 2026-09-28 get it once, from the menu
 ## Apps Script deploy
 
 - **When:** any change under `appsscript/`.
-- **Status:** the 2026-10-09 cleanup's changes (the Club Roster Form handlers' write order, the rebuild's YES/NO, the dropdown update under the lock, the consolidations) are in the repository, not deployed: they wait for Ryan's push. No new Google service, so no re-authorization is expected ([Result](plans/2026-10-09-repo-cleanup.md#result)).
+- **Status:** everything under `appsscript/` is deployed: last pushed 2026-11-20 (tag `appsscript-deployed-2026-11-20`, `b1cf59b`), the triggers installed the same day, and nothing there has changed since (checked 2026-12-27).
 - **Dry run:** `make gs` (and `make check`).
 - **Apply:** Ryan picks the quiet moment before anyone runs the push; then `nvm use 18` and `npm run clasp:push`, run in the checkout (not in `appsscript/`: "Live gate (Claude Code)"). With everything under `appsscript/` committed, the push goes through automatically, logged and notified; anything uncommitted there and the gate asks, refused where no prompt can show. Ryan can run it himself, or with Claude through the user-only `/deploy-appsscript` skill.
 - **Verify:** a new Google service: authorize at once, then "Process any missed form responses" and read its preview.
@@ -3168,7 +3173,7 @@ python3 tools/sf_dupes.py check --vpn-off --roster data/roster_<stamp>.csv    # 
 ## Duplicate and obsolete records in Salesforce
 
 - **When:** the monthly check (with "Duplicate girls in Salesforce"); a flag to set or clear; GLOW's own definitions arrive (DECISIONS 2026-10-21).
-- **Status:** deployed 2026-10-22 12:33 UTC on Ryan's go (ticket #84; deploy `0AfRP000002htOH0AY`, 9/9, check-only `0AfRP000002hlVZ0AY`): the three Account rules active and report only, the `Datacloud.FindDuplicates` diagnostic run the same day, 12:58 UTC, on his go ([plan](plans/2026-10-21-sf-duplicate-obsolete-flags.md), [Result](plans/2026-10-21-sf-duplicate-obsolete-flags.md#result)); step 8, the next day's batch check, is pending, due on or after 2026-10-23; the flagging batch `RecordFlagBatch` (ticket #85) is deployed (`0AfRP000002i7np0AA`, 2026-10-26 07:03 UTC). The flagging batch ran on 2026-10-26 on Ryan's go: Account in flag mode, job `707RP00002cLzc0YAC`, 07:45 UTC, duplicate 0, obsolete 26; Contact in flag mode, job `707RP00002cM4WlYAK`, 07:48 UTC, duplicate 20, obsolete 0 ("The flagging batch", below; the plan's [Result](plans/2026-10-23-sf-record-flag-batch.md#result)).
+- **Status:** deployed 2026-10-22 12:33 UTC on Ryan's go (ticket #84; deploy `0AfRP000002htOH0AY`, 9/9, check-only `0AfRP000002hlVZ0AY`): the three Account rules active and report only, the `Datacloud.FindDuplicates` diagnostic run the same day, 12:58 UTC, on his go ([plan](plans/2026-10-21-sf-duplicate-obsolete-flags.md), [Result](plans/2026-10-21-sf-duplicate-obsolete-flags.md#result)); step 8, the next day's batch check, was skipped on Ryan's word (2026-10-23); the flagging batch `RecordFlagBatch` (ticket #85) is deployed (`0AfRP000002i7np0AA`, 2026-10-26 07:03 UTC). The flagging batch ran on 2026-10-26 on Ryan's go: Account in flag mode, job `707RP00002cLzc0YAC`, 07:45 UTC, duplicate 0, obsolete 26; Contact in flag mode, job `707RP00002cM4WlYAK`, 07:48 UTC, duplicate 20, obsolete 0 ("The flagging batch", below; the plan's [Result](plans/2026-10-23-sf-record-flag-batch.md#result)).
 - **Dry run:** the check-only deploy (`sf project deploy start --dry-run`), step 3 of the plan's Rollout.
 - **Apply:** the same with its dry-run flag taken off, Ryan's go (VPN off); then the proof, also on his go: the no-DML `Datacloud.FindDuplicates` diagnostic (`sf apex run -f diag.apex`, the plan's step 6), which runs the active rules over three unsaved copies of existing accounts, inserts nothing and prints only `DIAG|` lines with each rule's name and its match count.
 - **Verify:** SOQL on `DuplicateRule` and `MatchingRule` (the three Account rules active, the Contact rule as before), the four fields in `describe`, `glow.salesforce.duplicate_account_groups` against the rules' `DuplicateRecordSet`s (a cross-type pair, a Household account and a Club of one name and parent, is a set without a group: looked at by hand), and the next day no `Attendance_Batch__c` `Failed` with `DUPLICATES_DETECTED` among its `Status_Message__c` codes (`glow.salesforce.error_codes`).
@@ -3826,7 +3831,10 @@ sharing stays as it is"):
   - **A report change that uses another field**: add that field's Read to the set, or viewers
     lose the column or the filter.
 - **Daily refresh** (not metadata): Ryan's Subscribe on the dashboard, Daily 05:00
-  America/Los_Angeles. It runs as Ryan, the running user.
+  America/Los_Angeles. It runs as Ryan, the running user. Not set yet (read 2026-12-27, SOQL on
+  `CronTrigger`, job type `A`): the org's only subscription fires weekly, Fridays 11:00 UTC, since
+  2026-10-02. No Monthly Report dashboard has one: they showed data of 2026-11-19 to 2026-12-07
+  until a refresh by hand on 2026-12-27.
 - **Girls' names inside Salesforce are fine** (Ryan, 2026-10-06, unchanged): anyone with access
   to Salesforce may see them, so the test report's name column and the Girl filter stay. This is
   about Salesforce only. Names still never go into the repo, logs, commits or the conversation
@@ -4319,9 +4327,8 @@ done first.
   changed or re-checked; the U.S form re-enabled; the monthly Salesforce checks.
 - **Status:** the field is live since 2026-10-26 (deploy `0AfRP000002i7O10AI`, about 03:40
   UTC, Ryan's go); the template, Africa, Asia and Latin America map it since 2026-10-26 (Ryan,
-  in the builder); the U.S form is DISABLED and not mapped. The proof (the first batches through
-  a mapped form, a batch with a note counted) is pending
-  ([plan](plans/2026-10-26-session-notes-salesforce.md), Result).
+  in the builder); the U.S form is DISABLED and not mapped. Proven 2026-12-27: 363 of the 1,611
+  batches since then carry a note ([plan](plans/2026-10-26-session-notes-salesforce.md), Result).
 - **Dry run:** `python3 tools/integration_status.py` (read only).
 - **Apply:** a mapping is a builder save per form (a live write, Ryan's go); the field was a
   metadata deploy (the plan's Rollout step 3).
@@ -4987,9 +4994,11 @@ LAST_N_MONTHS:12` = 569, and `... WHERE YearMonth__c >= 202510 AND YearMonth__c 
 have no `Year__c`: `Period__c` is blank on them and `YearMonth__c` (blanks as zero) gives the
 bare month number (1 to 11), so neither count includes them. Two of the six (October and
 November, created 2025-11-28 and 2025-12-17) probably belong to the window and show only once an
-administrator fills in their year (not #128). A year typed wrong hides a report the same way: two of
-October and November 2026 said 2027, and every dashboard left them out until 2026-12-27 (`Year__c`
-set to 2026 on Ryan's go, one record each, read back). To find the next one: `SELECT Id,
+administrator fills in their year (not #128). A wrong year hides a report the same way. The partner
+portal takes it from its year menu (the custom label `Portal_Budget_Years`: 2023 to 2028), so it is
+a wrong choice there: two of October and November 2026 said 2027, and every dashboard left them out
+until 2026-12-27 (`Year__c` set to 2026 on Ryan's go, one record each, read back). To find the next
+one, in mid-January above all, when December's reports are in: `SELECT Id,
 Account__r.Name, Month__c, Year__c FROM DHIS2__c WHERE Period__c > TODAY OR Period__c = null`
 (expected: the six). Rollback: only once no report filters on
 `Period__c` (the dashboard tickets will), a destructive change of the field and the report
@@ -6135,6 +6144,24 @@ first (`tools/backfill_resolve.py --since '<created_at, US Eastern>'
 folder to every `tools/sf_backfill.py` command with `--dir`, whose default is
 `data/backfill_2026-09`), then follow the procedure as run:
 [plan](plans/2026-09-30-september-backfill.md#from-the-runbook-moved-2026-10-09).
+
+**Finding a gap** (until a daily check exists: ticket #170). The processor watch sees only 48 hours
+of silence, not a few lost reports. Two counts show them, without the Jotform key:
+
+1. **Jotform's counter against Salesforce.** Each sync run logs `submissions this cycle N of 2,500`
+   (`gh run view <id> --log`). Between two runs of one cycle, N grows by as many as the batches with
+   `Creator__c = 'Jotform'` created between their two start times. A test on the template counts on
+   Jotform's side only.
+2. **The photos.** A report's folder on the Shared Drive names its club and date, and its photo's
+   time is the minute it was sent. A folder with no batch of that club and date, and none created in
+   that minute, is a lost report (a renamed club and a corrected date look like one by the first
+   test, a re-filed folder by the second).
+
+Run 2026-12-27 for 6 October to that day: the only gaps are #238's (back-filled 2026-11-19) and six
+reports of the Asia form, sent 2026-12-05 about 10:40 UTC (2) and 2026-12-06 from 08:02 to 09:43 UTC
+(4), **not back-filled yet**. Nothing from any region arrived in those minutes. The cause is not
+known: the second gap falls in this Salesforce server's weekly maintenance hours (Sundays 08:00 to
+12:00 UTC), but neither Salesforce's nor Jotform's status page lists anything for that weekend.
 
 A special event (`Special Event - <type>`, any type `glow.sync.is_special_event` accepts, one no longer
 on the forms included) has no session week by design: its session with a blank week is sent with

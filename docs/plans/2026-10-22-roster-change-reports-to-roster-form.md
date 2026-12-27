@@ -1,7 +1,7 @@
 ---
 title: Roster changes sent as problem reports point their sender to the Club Roster Form, and girls "not on the form" count as one
 author: Claude (ticket #110)
-status: proposed         # ticket #110; the deploy waits for Ryan's go at a quiet moment
+status: in-progress      # ticket #110; deployed 2026-10-23; the e-mail reaches nobody until the problem form asks for an address (BACKLOG 43; Result)
 created: 2026-10-22
 intent: none - ticket #110 (a 2026-10 report of girls who attended but were "not on the form" was missed)
 ---
@@ -118,4 +118,7 @@ sent against 228 failures nearby, each a "Form not working report") green; `make
 unchanged); `scripts/verify.sh` ends `CHECK PASSED`. Live: step 2's read-back.
 
 ## Result
-Pending: the deploy waits for Ryan's go.
+- Deployed 2026-10-23 (tag `appsscript-deployed-2026-10-23`).
+- Step 2's read-back is still open. No pointer e-mail can go out: the problem form has no
+  reply-address question (its public page, read 2026-12-27), and none of the 53 reports up to
+  2026-12-22 carries an address. Ryan's one-time menu run puts the question back (BACKLOG 43).

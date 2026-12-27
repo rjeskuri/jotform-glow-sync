@@ -1,7 +1,7 @@
 ---
 title: Attendance processor - a corrected re-submission adds its missing girls to the day's original batch
 author: Claude (with Ryan's decisions of 2026-10-22)
-status: in-progress      # ticket #108; deployed 2026-10-24 06:48 UTC, step 7 (the read-back) pending (Result)
+status: done             # ticket #108; deployed 2026-10-24 06:48 UTC; step 7 (the read-back) taken 2026-12-27 (Result)
 created: 2026-10-22
 intent: none - Ryan's request of 2026-10-22 (staff meeting, "names not being added"; ticket #108)
 ---
@@ -170,7 +170,10 @@ read as its own kind.
 
 ## Result (2026-10-24)
 Deployed 2026-10-24 06:48 UTC, each step on Ryan's go in the conversation (counts only, never a
-name); the read-back of Rollout step 7 is the remaining step, due the next day (2026-10-25).
+name).
+- Step 7, the read-back, 2026-12-27: 11 live corrections since the deploy are `Success` with
+  `merged into …`; the counts were compared on 2026-11-19 after the processor's restore
+  (`sf_girls_present.py check`: differ 0; [plan](2026-11-19-processor-restore.md)).
 - Step 1: a fresh retrieve of the four components (`data/sf_processor_2026-10-22/check_2026-10-24/`)
   equalled `before/`: nothing had changed in the org since 2026-10-22.
 - Step 2: check-only validate 0AfRP000002i4GT0AY: 44 of 44 tests passed
