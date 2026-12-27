@@ -4396,24 +4396,29 @@ back:
   District (`001RP00000VxX9PYAV`), region U.S: 11 Club accounts, 46 Monthly Reports in 2026.
 - Since #209 every Monthly report on D1-D5 and item 19, the stories table, filters
   `DHIS2__c$Account__c notEqual` the six U.S partners, a locked criteria item beside the test
-  rule. Since #267 six totals reports pair that item, by an OR in their `booleanFilter`, with a
-  locked `DHIS2__c$Period__c lessThan 11/1/2026`, so on those six the U.S Monthly Reports before
-  2026-11-01 count again ("The U.S Monthly Reports through October 2026", below). D1-D5
+  rule; since #270 that item names only four of them on eight reports. Since #267 six totals
+  reports pair that item, by an OR in their `booleanFilter`, with a locked
+  `DHIS2__c$Period__c lessThan 11/1/2026`, so on those six the U.S Monthly Reports before
+  2026-11-01 count again ("The U.S Monthly Reports through October 2026", below). Since #270 D2's
+  two summit reports do the same, and on all eight Angelo Patri School and Holbrook Unified School
+  District count in every month ("Angelo Patri and Holbrook with no end date", below). D1-D5
   themselves are unchanged; until #267 the U.S Monthly Reports of January-October 2026 left every
-  component retroactively, and since #267 they leave the other Monthly reports only.
+  component retroactively, and since #270 they leave only the Monthly reports other than those
+  eight.
 - The three monthly partners' Monthly Reports stay on D1-D5: those partners do report, through
   Salesforce.
 - Item 6 and the attendance-row reports are unchanged by #209, because the U.S has no batches.
 - The SOQL signals in this section equal the dashboards' components only with
   `AND Account__r.Name NOT IN (<the six>)` added to their `WHERE` since #209, because the
-  components leave out the six U.S partners, except the six totals reports, which since #267
-  equal `AND (Account__r.Name NOT IN (<the six>) OR Period__c < 2026-11-01)` instead.
+  components leave out the six U.S partners, except #270's eight reports, which equal
+  `AND (Account__r.Name NOT IN (<the four>) OR Period__c < 2026-11-01)` instead.
 
 Rollback of #209 ([plan](plans/2026-11-05-sf-us-partners.md#rollback); DECISIONS 2026-10-16),
 VPN off, after a check-only, on Ryan's go:
 - The 21 Monthly reports (the 20 on D1-D5 and item 19) are restored by a deploy from a fresh
   retrieve with #209's `DHIS2__c$Account__c` criteria items removed, or from #209's own
   `data/sf_us_partners_2026-11-05/before/` only while a fresh retrieve equals `after/`.
+- It comes last: #270's rollback first, then #267's, then this one ("Rollback of #270", below).
 - The copies in Decommissioned (tagged `#209`) are the record of what the reports were, not the
   restore; item 11's metadata copy stays there too.
 - Never from an older build or retrieve. Nothing is deleted.
@@ -4433,29 +4438,74 @@ disabled on 2026-10-06):
 - Number of mentors trained about module (`00ORP000004RJZE2A4`, item 13).
 - Number of training sessions led (`00ORP000004RJZ82AO`, item 14).
 
-The six reports' filter: in each, the locked #209 item `DHIS2__c$Account__c notEqual` the six is
-ORed with a new locked criteria item `DHIS2__c$Period__c lessThan 11/1/2026` through
-`booleanFilter` (filter logic), for example `1 AND 2 AND (3 OR 5) AND 4` on Overall Attendance by
-Month (each report's filter logic is in the plan's Result). The other items (the reporting year,
-the account not blank, the account name not containing "test", a report's own) stay ANDed. Their
-SOQL signals equal `AND (Account__r.Name NOT IN (<the six>) OR Period__c < 2026-11-01)` added to
-the `WHERE`; on 2026-11-25 Overall Attendance by Month showed 49,976 for January-October 2026,
-the U.S 639 of it, equal to SOQL.
-- Every other Monthly report, the 15 kept on D1-D5 (who reported, what is approved, on time,
-  which clubs or modules) and item 19 (the stories table), keeps the full #209 exclusion.
+The six reports' filter: in each, the locked #209 item `DHIS2__c$Account__c notEqual` (all six
+partners until #270, four since) is ORed with a new locked criteria item
+`DHIS2__c$Period__c lessThan 11/1/2026` through `booleanFilter` (filter logic), for example
+`1 AND 2 AND (3 OR 5) AND 4` on Overall Attendance by Month (each report's filter logic is in the
+plan's Result). The other items (the reporting year, the account not blank, the account name not
+containing "test", a report's own) stay ANDed. Their SOQL signals equal
+`AND (Account__r.Name NOT IN (<the four>) OR Period__c < 2026-11-01)` added to the `WHERE` (the
+term named all six until #270); on 2026-11-25 Overall Attendance by Month showed 49,976 for
+January-October 2026, the U.S 639 of it, equal to SOQL.
+- Every other Monthly report but the two summit reports of #270, 13 on D1-D5 (who reported, what
+  is approved, on time, which clubs or modules) and item 19 (the stories table), keeps the full
+  #209 exclusion of all six partners.
 - Item 6 (Modules Implemented by Month and Partner, `00ORP000009kUNh2AM`, report type
   `Attendance_Totals`) is unchanged by #267, with no #209 item, because the U.S has no batches.
 - The three not-submitted lists and the Jotform Attendance dashboard's Partner filter are
   unchanged by #267: they still leave out the six U.S partners.
-- A U.S Monthly Report for November 2026 or later stays out of every report, the six totals
-  reports too.
+- A Monthly Report for November 2026 or later stays out of every report when it is one of the
+  four's; Angelo Patri's and Holbrook's count on #270's eight reports only (below).
 
 Rollback of #267 ([plan](plans/2026-11-25-sf-us-monthly-totals.md#rollback); DECISIONS
 2026-10-16), VPN off, after a check-only, on Ryan's go:
 - The six totals reports are restored by a deploy from a fresh retrieve with the `booleanFilter`
   and the Period item removed, or from #267's own `data/sf_us_monthly_2026-11-25/before/` only
   while a fresh retrieve of the six equals `after/`.
+- It comes after #270's rollback (below): on its own it would leave Angelo Patri and Holbrook
+  counted on the six in every month, #209's item there naming only the four.
 - The copies in Decommissioned (tagged `#267`) are the record of what the reports were, not the
+  restore.
+- Never from an older build or retrieve. Nothing is deleted.
+
+**Angelo Patri and Holbrook with no end date** (#270, Ryan, 2026-11-30 and 2026-12-04: they are
+the U.S partners still reporting; [plan and Result](plans/2026-12-04-sf-two-us-partners.md);
+DECISIONS 2026-12-04), deployed 2026-12-04 on Ryan's go (deploy `0AfRP000002lhmj0AA`, check-only
+`0AfRP000002lhjV0AQ`) and read back:
+- On eight reports Angelo Patri School and Holbrook Unified School District count in every month,
+  with no end date. The other four, Detroit Public Schools, Ewa Makai Middle School, Farmington
+  Municipal School District and HOLA, count there through October 2026 (`Period__c` before
+  2026-11-01).
+- The eight of #270 are the six totals reports (Overall Attendance by Month, Participation by
+  Month and Partner, GLOW Club Each Week, Club Observations by Month and Partner, Number of
+  mentors trained about module, Number of training sessions led) and D2's two summit reports,
+  Local and Regional Summits By Month 2 (`00ORP000005uekf2AA`, item 8) and Summit Types Completed
+  (`00ORP000009p0Qc2AI`).
+- On the eight the locked `DHIS2__c$Account__c notEqual` item names Detroit Public Schools, Ewa
+  Makai Middle School, Farmington Municipal School District and HOLA only. On the six totals
+  reports the `booleanFilter` and the Period item stay as #267 built them; the two summit reports,
+  under the full #209 exclusion with no `booleanFilter` until #270, gained both (their filter
+  logic is in the plan's Result).
+- The filters match by account name. A renamed account of the two keeps counting on the eight and
+  starts to count on the 14 reports that name all six; a renamed account of the four counts on the
+  14 in every month, and on the eight from November 2026 too. Rename the value in the filters with
+  the account.
+- Unchanged by #270: the 13 other reports on D1-D5 and item 19, item 6, the three not-submitted
+  lists, the Jotform Attendance dashboard's Partner filter and D1-D5 themselves.
+- On 2026-12-04, equal to SOQL: item 8 counted 420 answers (388 before), the summit types 81 (78
+  before); the six totals reports did not move, no U.S report being dated after October yet.
+
+Rollback of #270 ([plan](plans/2026-12-04-sf-two-us-partners.md#rollback); DECISIONS
+2026-10-16), VPN off, after a check-only, on Ryan's go:
+- The order is #270 first, then #267, then #209: each one edits the filter the one before it left.
+- The eight reports are restored by a deploy from a fresh retrieve with the two names put back in
+  the `DHIS2__c$Account__c` item, or from #270's own `data/sf_us_monthly_2026-11-30/before/` only
+  while a fresh retrieve of the report equals `after/`.
+- The two summit reports also have the `booleanFilter` and the Period item removed, as they had
+  neither before #270; the six totals reports keep both, which are #267's.
+- GLOW Club Each Week (`00ORP000005ufOz2AI`) only from a fresh retrieve: #274 changed its week
+  columns on 2026-12-07, and #270's `before/` would undo that too.
+- The copies in Decommissioned (tagged `#270`) are the record of what the reports were, not the
   restore.
 - Never from an older build or retrieve. Nothing is deleted.
 
@@ -5376,7 +5426,8 @@ The six components:
   `Select_summits_completed_last_month__c`, the record count, with item 8's filters and the
   answer "No summit(s) were done" left out. It is a new report because that filter on item 8
   itself would change item 8's monthly chart. Its bars are item 8's SOQL signal above without
-  "No summit(s) were done".
+  "No summit(s) were done". Since #270 both summit reports count the U.S partners again, by the
+  rule of "Angelo Patri and Holbrook with no end date" (at the top of this section).
 - The adapted modules' responses (#197, GLOW: "consolidated responses for which modules were
   adapted"): the Lightning table "GLOW Club Modules Adapted: Responses" (row 24, full width) on
   the new report "Modules Adapted Responses" (`00ORP000009p0Qb2AI`, `Modules_Adapted_Responses`,
