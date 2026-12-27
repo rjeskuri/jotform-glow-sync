@@ -64,18 +64,22 @@ VPN off, in the main session, 2026-12-07.
 
 DECISIONS 2026-10-16, each write on Ryan's go after a check-only, VPN off.
 
-- On GLOW Club Each Week (`00ORP000005ufOz2AI`), which all four tickets changed, the order is #274
+- It stands on its own: on GLOW Club Each Week (`00ORP000005ufOz2AI`) #274 changed the columns, and
+  #209, #267 and #270 changed the filters. Only when all four are undone there, the order is #274
   first, then #270, then #267, then #209.
 - Each of the three changes can be undone alone, by a deploy from a fresh retrieve with only #274's
   lines put back:
-  - the columns: `Week_1__c` to `Week_5__c` in the report and in D1's table;
+  - the columns: `Week_1__c` to `Week_5__c` in the report and in D1's table, both in one deploy: the
+    table names the report's columns, so with only one of the two put back the check-only would pass
+    and the refresh could fail;
   - the formulas: the five `Week_N_Total__c` without `Week_N_attended_vi__c` and
     `Week_N_attended_vii__c`; Monthly Max then drops in every report that sums it, by the amounts in
     the Result and by what later reports add;
   - the weekly tile: `Week_1__c` to `Week_5__c` in `getWeeklyAttendanceTotals`, the check-only and the
     deploy with `GlowTilesControllerTest`.
 - Each component is deployed by name with `-m`, never the whole folder: `before/` also holds
-  components #274 did not change.
+  components #274 did not change. The names are in RUNBOOK "Monthly Report dashboards in
+  Salesforce", Rollback of #274.
 - D1 has no copy, so its rollback is `data/sf_weekly_totals_2026-12-07/before/`: it shows the lines to
   put back, and is deployed as it is only while a fresh retrieve of D1 equals `after/`.
 - The report's copy in Decommissioned (`00Oj2000000L7BNEA0`) is the record of what it was, not the

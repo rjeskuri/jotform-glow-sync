@@ -4430,8 +4430,8 @@ VPN off, after a check-only, on Ryan's go:
 - The 21 Monthly reports (the 20 on D1-D5 and item 19) are restored by a deploy from a fresh
   retrieve with #209's `DHIS2__c$Account__c` criteria items removed, or from #209's own
   `data/sf_us_partners_2026-11-05/before/` only while a fresh retrieve equals `after/`.
-- It comes last: #274's rollback first (GLOW Club Each Week only), then #270's, then #267's, then
-  this one ("Rollback of #274", below).
+- It comes last: #270's rollback first, then #267's, then this one ("Rollback of #270", below).
+  #274's week totals on GLOW Club Each Week stay as they are.
 - The copies in Decommissioned (tagged `#209`) are the record of what the reports were, not the
   restore; item 11's metadata copy stays there too.
 - Never from an older build or retrieve. Nothing is deleted.
@@ -4476,8 +4476,8 @@ Rollback of #267 ([plan](plans/2026-11-25-sf-us-monthly-totals.md#rollback); DEC
   and the Period item removed, or from #267's own `data/sf_us_monthly_2026-11-25/before/` only
   while a fresh retrieve of the six equals `after/`.
 - It comes after #270's rollback (below): on its own it would leave Angelo Patri and Holbrook
-  counted on the six in every month, #209's item there naming only the four. On GLOW Club Each Week
-  #274's rollback comes before both.
+  counted on the six in every month, #209's item there naming only the four. #274's week totals on
+  GLOW Club Each Week stay as they are.
 - The copies in Decommissioned (tagged `#267`) are the record of what the reports were, not the
   restore.
 - Never from an older build or retrieve. Nothing is deleted.
@@ -4512,7 +4512,7 @@ DECISIONS 2026-12-04), deployed 2026-12-04 on Ryan's go (deploy `0AfRP000002lhmj
 Rollback of #270 ([plan](plans/2026-12-04-sf-two-us-partners.md#rollback); DECISIONS
 2026-10-16), VPN off, after a check-only, on Ryan's go:
 - The order is #270 first, then #267, then #209: each one edits the filter the one before it left.
-  On GLOW Club Each Week #274's rollback comes before all three (below).
+  #274's week totals on GLOW Club Each Week stay as they are.
 - The eight reports are restored by a deploy from a fresh retrieve with the two names put back in
   the `DHIS2__c$Account__c` item, or from #270's own `data/sf_us_monthly_2026-11-30/before/` only
   while a fresh retrieve of the report equals `after/`.
@@ -4548,18 +4548,25 @@ on Ryan's go (deploy `0Afj20000008qXhCAI`, check-only `0Afj20000008qMPCAY`) and 
 
 Rollback of #274 ([plan](plans/2026-12-07-sf-weekly-totals.md#rollback); DECISIONS 2026-10-16), VPN
 off, after a check-only, on Ryan's go:
-- On GLOW Club Each Week (`00ORP000005ufOz2AI`), which all four tickets changed, the order is #274
+- It stands on its own: on GLOW Club Each Week (`00ORP000005ufOz2AI`) #274 changed the columns, and
+  #209, #267 and #270 changed the filters. Only when all four are undone there, the order is #274
   first, then #270, then #267, then #209.
 - Each of the three changes can be undone alone, by a deploy from a fresh retrieve with only #274's
   lines put back:
-  - the columns: `Week_1__c` to `Week_5__c` in the report and in D1's table (`01ZRP000006iWqL2AU`);
+  - the columns: `Week_1__c` to `Week_5__c` in the report and in D1's table (`01ZRP000006iWqL2AU`),
+    both in one deploy: the table names the report's columns, so with only one of the two put back
+    the check-only would pass and the refresh could fail (the 406 above "The U.S partners");
   - the formulas: the five `Week_N_Total__c` without `Week_N_attended_vi__c` and
     `Week_N_attended_vii__c`; Monthly Max then drops in every report that sums it (at the deploy, 894
     for 2026 and 974 for 2025);
   - the weekly tile: `Week_1__c` to `Week_5__c` in `GlowTilesController.getWeeklyAttendanceTotals`,
     the check-only and the deploy with `GlowTilesControllerTest`.
 - Each component is deployed by name with `-m`, never the whole folder: #274's `before/` also holds
-  components it did not change.
+  components it did not change. The names are:
+  - `Report:GLOW_Monthly_Reports/GLOW_Club_Each_Week_nVq`;
+  - `Dashboard:GLOW_Monthly_Dashboards/ZJgReKSYlKgjUEhqkJyvqMxMGTgQUl` (D1);
+  - `CustomField:DHIS2__c.Week_1_Total__c` to `CustomField:DHIS2__c.Week_5_Total__c`;
+  - `ApexClass:GlowTilesController`.
 - D1 has no copy (it is dynamic, the org is at its limit of 5 dynamic dashboards, and the API refused
   with HTTP 400): its rollback is `data/sf_weekly_totals_2026-12-07/before/`, which shows the lines to
   put back and is deployed as it is only while a fresh retrieve of D1 equals `after/`.
@@ -5207,8 +5214,8 @@ Rollback (DECISIONS 2026-10-16):
   (its dry run first, then `--apply` on Ryan's go), last first. Before the moves there is nothing
   to undo.
 - Then the dashboard and its three reports are restored by deploying their files in `before/`
-  only while a fresh retrieve of them equals `after/` (nothing has changed them since this
-  change's deploy), never from an older build or retrieve, on Ryan's go after a check-only.
+  only while a fresh retrieve of them equals `after/`, never from an older build or retrieve, on
+  Ryan's go after a check-only.
 - A Salesforce user restores a report from its copy in Decommissioned, made by
   `copy --tag "#75"` before the change: open the copy, then Save As or move it into "GLOW Monthly
   Reports" (the archive rule above).
