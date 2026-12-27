@@ -3281,8 +3281,8 @@ months on `Attendance__c.Attendance_Date__c`.
 **Running it** (the plan's Rollout; each live step on Ryan's go, VPN off, from the repository
 root). The script writer `tools/sf_record_flags.py` reads the sheet's exports and Salesforce and
 writes the anonymous Apex, ids only: for Account it needs the day's Roster and Partners exports
-(the deactivated clubs' Club accounts and the `jotform=no` partners' accounts, which Apex cannot
-read: Ryan, decision 1a); for Account it first counts the Households Settings rows with NPSP Automatic Household Naming
+(the deactivated clubs' Club accounts, found as below, and the `jotform=no` partners' accounts,
+which Apex cannot read: Ryan, decision 1a); for Account it first counts the Households Settings rows with NPSP Automatic Household Naming
 on, and for Contact the three things the NPSP and Volunteers workflow rules act on; it writes no
 script while any count is not 0 (the guards, below). Each
 script is pasted in full in the session, then `sf apex run` runs it and prints no job id (a
@@ -3302,6 +3302,23 @@ sf data query -o glow -q "SELECT Id, Status, JobItemsProcessed, TotalJobItems, N
 
 The same with `--mode flag` is the run (Account first, then the guard and Contact, at a quiet
 hour), after Ryan confirmed the dry run's counts on the ticket; `--mode clear` is the way back.
+
+**How a deactivated club's account is found:** the Club account named as question 5 sends the club.
+One named `<club> - <partner>` is the club's, whatever its parent: the name says whose it is. One of
+the plain name is the club's only when its parent is the account of the club's own partner
+(`glow/sf_partners.csv`), and of several of one name the club's is the one under that partner. The
+run stops, no script written, naming the club and the fix, when no account carries the name, when
+the parent does not tell several apart, or when a lone account of the plain name cannot be placed: it
+has no parent, its parent is no partner of the map, or the club's own partner is missing from the map.
+
+- 2026-12-27 (#271): a deactivated club without an account of its own is left alone, not matched to
+  a namesake. When the only account of its name is under another partner of the map, the tool prints
+  one line, `… has no Club account of its own: …` (the club, its partner, the account id, that
+  account's partner), takes no account for this club and goes on; nothing needs fixing (such clubs
+  are a known setup: [plan](plans/2026-09-30-salesforce-clubs.md), "The held same-name clubs").
+  Before this a lone account of the name was taken without a look at its parent, and the run of
+  2026-10-26 flagged two active clubs of other partners as obsolete. Read the tool's lines on such
+  clubs before the script runs.
 
 **The guard** (Ryan, 2026-10-23, option a): two NPSP workflow rules, `Preferred_Email__c` and
 `Preferred_Phone__c`, fire on any edit of a Contact whose Email or Phone is blank and fill it from
