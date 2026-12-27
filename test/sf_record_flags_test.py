@@ -21,6 +21,14 @@ before the tool exists: this file is its contract.
     account, or with twins the parent does not tell apart, is refused (glow.salesforce.Refused, or
     sys.exit from the command line) naming the club and what to fix - never guessed. `accounts` are
     plain Account records (Id, Name, RecordTypeId, ParentId). The result has no repeats.
+    A lone Club account of the plain name (ticket #271: on 2026-10-26 two active clubs were flagged
+    because another partner's retired club had their name) is the club's only when its ParentId is
+    the club's own partner's account. Under another partner of the map it is that partner's club's:
+    the retired club has no account of its own (docs/plans/2026-09-30-salesforce-clubs.md, "The held
+    same-name clubs") and is skipped - it adds no id, the other clubs still do. When nobody can tell
+    whose it is (no parent, a parent that is no partner of the map, or the club's own partner missing
+    from the map) it is refused naming the club, the account id and the fix. An account carrying the
+    long name is the club's whatever its parent: the name says whose it is.
   - partner_report_partner_ids(partners_csv, partners): the account ids (glow/sf_partners.csv as
     glow.salesforce.read_partners gives it) of the partners marked `no` in a Partners-tab export's
     `jotform` column, read as glow.sync.read_partners_csv reads it (columns by header name, capitals
@@ -58,7 +66,10 @@ before the tool exists: this file is its contract.
     each count that is not 0 by its kind, with its number, and no kind whose count is 0 (the three
     counts may be printed before it). The output carries counts and
     record ids only: never a girl's name, and on the success path no club's or partner's name either
-    (ids only, as Ryan decided for the script; a refusal names the club or partner to fix).
+    (ids only, as Ryan decided for the script; a refusal names the club or partner to fix). The one
+    exception (#271): a retired club skipped for want of an account of its own is printed on one line
+    naming the club, its partner, the account id left alone and that account's partner; the run goes
+    on, and the script still carries ids only.
     --vpn-off is required before anything is read (glow.salesforce.add_vpn_flag / require_vpn_off,
     like the other sf tools).
     The household-naming guard (Ryan, 2026-10-26): NPSP's Automatic Household Naming would rename the
@@ -667,6 +678,41 @@ class DeactivatedClubs(Fixture):
         self.write_roster(self.ONE_DEACTIVATED)
         self.assertEqual(sfr.deactivated_club_ids(self.roster, twins, self.map), [NIG])
 
+    def test_a_lone_account_of_the_name_is_the_clubs_only_under_its_own_partner(self):
+        """#271: one Club account carries the plain name. Under the club's own partner's account (the Roster's
+        partner looked up as the map is keyed: glow.text.key) it is the club's; under another partner of the map
+        it is that partner's club's, and the retired club, which has no account of its own, adds nothing - while
+        the other deactivated clubs still give theirs, the account's own club included when it is retired too."""
+        second_out = ("NIGHTOWL", "Second Partner", "Night Owls", ["inactive"])
+        example_in = ("NIGHTOW2", "Example Partner", "Night Owls", ["active", "inactive"])
+        example_out = ("NIGHTOW2", "Example Partner", "Night Owls", ["inactive"])
+        sunrise_out = ("SUNRISEC", "Example Partner", "Sunrise Club", ["inactive"])
+        for label, clubs, parent, expected in (
+                ("under its own partner", [second_out], P2, [NIG]),
+                ("its partner in capitals in the Roster", [("NIGHTOWL", "SECOND PARTNER", "Night Owls", ["inactive"])],
+                 P2, [NIG]),
+                ("another partner's active club's", [second_out, example_in], P1, []),
+                ("another partner's, whose club is not in the Roster", [second_out], P3, []),
+                ("another partner's, beside a club with its own account", [second_out, example_in, sunrise_out], P1,
+                 [SUN]),
+                ("another partner's club's, retired too", [second_out, example_out], P1, [NIG])):
+            with self.subTest(label):
+                self.write_roster(clubs)
+                with contextlib.redirect_stdout(io.StringIO()):      # the skipped club's line: CommandLine reads it
+                    got = sfr.deactivated_club_ids(self.roster, but(base_accounts(), NIG, ParentId=parent), self.map)
+                self.assertEqual(got, expected)
+
+    def test_an_account_of_the_long_name_is_the_clubs_whatever_its_parent(self):
+        """The parent check is the plain name's alone (#271): `<club> - <partner>` itself says whose it is."""
+        for label, partner, parent in (("no parent", "Second Partner", None),
+                                       ("under another partner", "Second Partner", P1),
+                                       ("under no partner of the map", "Second Partner", OT1),
+                                       ("the club's partner not in the map", "Unknown Partner", None)):
+            with self.subTest(label):
+                self.write_roster([("NIGHTOWL", partner, "Night Owls", ["inactive"])])
+                accounts = but(base_accounts(), NIG, Name=f"Night Owls - {partner}", ParentId=parent)
+                self.assertEqual(sfr.deactivated_club_ids(self.roster, accounts, self.map), [NIG])
+
 
 class PartnerReportPartners(Fixture):
     def test_the_partners_marked_no_give_their_account_ids(self):
@@ -907,6 +953,65 @@ class CommandLine(Fixture):
         self.assertIn("Lost Club", self.said(code, out, err))
         self.assertFalse(os.path.exists(self.out), "no script when a club cannot be matched")
         self.assertNoName(self.said(code, out, err), "the refusal")
+
+    def test_a_retired_club_without_an_account_of_its_own_is_skipped_and_named(self):
+        """#271: the only account of a retired club's name is another partner's active club's. The run goes on, the
+        script leaves that account out and carries the other clubs' ids, and one line per skipped club names the
+        club, its partner, the account id left alone and that account's partner (in any capitals: the map's key
+        or the Account's name)."""
+        owls_out = ("NIGHTOW2", "Example Partner", "Night Owls", ["inactive"])
+        owls_in = ("NIGHTOWL", "Second Partner", "Night Owls", ["active"])
+        third_out = ("NIGHTOW3", "Third Partner", "Night Owls", ["inactive"])
+        dawn_in = ("DAWNCLUB", "Example Partner", "Dawn Club", ["active", "active"])
+        dawn_out = ("DAWNCLU2", "Second Partner", "Dawn Club", ["inactive", "inactive"])
+        sunrise_out = ("SUNRISEC", "Example Partner", "Sunrise Club", ["inactive"])
+        owls = ("Night Owls", "Example Partner", NIG, "Second Partner")
+        for mode, clubs, expected, skipped in (
+                ("dryRun", [owls_out, owls_in], [], [owls]),
+                ("flag", [dawn_in, dawn_out, sunrise_out], [SUN],
+                 [("Dawn Club", "Second Partner", DAWN, "Example Partner")]),
+                ("clear", [owls_out, owls_in, third_out, sunrise_out], [SUN],
+                 [owls, ("Night Owls", "Third Partner", NIG, "Second Partner")])):
+            with self.subTest(mode=mode, skipped=len(skipped)):
+                self.write_roster(clubs)
+                if os.path.exists(self.out):
+                    os.remove(self.out)
+                code, out, err = self.cli(self.account_argv(mode), FakeOrg(base_accounts()))
+                self.assertTrue(self.ok(code), self.said(code, out, err))
+                script = self.script()
+                m = ACCOUNT_CALL.search(script)
+                self.assertTrue(m, script)
+                self.assertEqual(ids_in(m.group(2)), expected, "the retired clubs' own accounts, never a namesake's")
+                for club, partner, account, owner in skipped:
+                    self.assertNotIn(account, script, "an active club's account is in the script")
+                    lines = [line for line in out.splitlines()
+                             if account in line and all(w.lower() in line.lower() for w in (club, partner, owner))]
+                    self.assertEqual(len(lines), 1, f"one line names {club!r}, {partner!r}, {account}, {owner!r}: {out}")
+                self.assertNoName(script, "the script", clubs=True)
+                self.assertNoName(out + err, "the Account run's output")
+
+    def test_a_lone_account_nobody_can_place_stops_the_account_run(self):
+        """#271: neither the club's nor surely another's, so neither flagged nor skipped: the refusal names the
+        club, its partner, the account id and what to fix (the account's parent, or the partners map), and no
+        script is written. A partner missing from the map has no account id, which a blank ParentId never matches."""
+        for label, partner, parent, fix in (
+                ("no parent", "Second Partner", None, r"(?i)parent"),
+                ("a parent that is no partner of the map", "Second Partner", OT1, r"(?i)parent|sf_partners\.csv"),
+                ("the club's partner not in the map, no parent", "Unknown Partner", None, r"sf_partners\.csv"),
+                ("the club's partner not in the map, a known parent", "Unknown Partner", P1, r"sf_partners\.csv")):
+            with self.subTest(label):
+                self.write_roster([("SUNRISEC", "Example Partner", "Sunrise Club", ["inactive"]),
+                                   ("NIGHTOWL", partner, "Night Owls", ["inactive"])])
+                if os.path.exists(self.out):
+                    os.remove(self.out)
+                code, out, err = self.cli(self.account_argv("flag"), FakeOrg(but(base_accounts(), NIG, ParentId=parent)))
+                self.assertFalse(self.ok(code), "an account nobody can place did not stop the run")
+                self.assertFalse(os.path.exists(self.out), "no script when an account cannot be placed")
+                refusal = code if isinstance(code, str) else err
+                for word in ("Night Owls", partner, NIG):
+                    self.assertIn(word, refusal, f"the refusal names {word!r}")
+                self.assertRegex(refusal, fix, "the refusal names the fix")
+                self.assertNoName(self.said(code, out, err), "the refusal")
 
     def test_a_partners_export_problem_stops_the_account_run(self):
         """Through main, in every mode: a Partners export without the `jotform` column (the run would judge the

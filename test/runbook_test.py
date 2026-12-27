@@ -4,7 +4,8 @@ docs/RUNBOOK.md against the code: its procedures quote the tools' own commands a
 safe order (RosterRepairRunbook, SameNameRunbook, ContactIdsRunbook, NamesAndModulesRunbook); no
 live doc or tool says the runner holds a generated rollout line (RunnerRunbook; docs/DECISIONS.md,
 2026-10-14); and restore_conditions.py refuses a snapshot whose rules test clubs the Club picker no longer
-offers (RestoreConditionsGuard); the work log runs on the harness plugin's harness-worklog, and
+offers (RestoreConditionsGuard) and compares the rules it reads back with the snapshot's
+(RestoreReadBack; ticket #273); the work log runs on the harness plugin's harness-worklog, and
 the retired tools/worklog.py is named only where the docs say how to restore it (WorkLogRunbook);
 no rollout step toggles AUTO_SYNC_APPLY, which stays the emergency off switch (RolloutProcedures;
 ticket #31); the dashboard counts Jotform plus the three Salesforce-reporting partners only, the
@@ -198,6 +199,108 @@ class RestoreConditionsGuard(RestoreConditionsFixture, unittest.TestCase):
         # a dry run writes nothing, not even the snapshot
         code, out, puts = self.run_restore(after[1], after[0])
         self.assertEqual((code, puts, list(self.restore_files)), (0, [], ["properties-latest.json"]))
+
+
+class RestoreReadBack(RestoreConditionsFixture, unittest.TestCase):
+    """restore_conditions.py --apply reads the rules back and compares them with the snapshot's
+    by content and in order (ticket #273): the ids and the index/priority counters may differ,
+    nothing else. Order counts: the runtime walks the rules in reverse, so rule 0 runs last and
+    must stay question 18's sum (.claude/skills/jotform-api/references/conditions.md)."""
+
+    def setUp(self):
+        self.qs, self.wire = ClubGuardFixture.form(ClubGuardFixture())
+        # the rule that shows Alpha Club's roster (q10): one term on the Club picker, one action
+        self.show = next(i for i, c in enumerate(self.wire) if c["type"] == "field"
+                         and [t.get("value") for t in json.loads(c["terms"])] == ["Alpha Club"])
+        # a rule with several terms
+        self.several = next(i for i, c in enumerate(self.wire) if len(json.loads(c["terms"])) > 1)
+
+    def read_back(self, served):
+        """(exit code, the verdict: what is printed from RESTORED on) of a restore after which
+        the server holds served(the rules sent)."""
+        code, out, puts = self.run_restore(self.wire, self.qs, "--apply", served=served)
+        self.assertEqual(puts, [self.wire])                     # the snapshot's own rules were sent, once
+        self.assertIn("RESTORED", out)
+        return code, out[out.index("RESTORED"):]
+
+    def assertMismatch(self, served):
+        code, verdict = self.read_back(served)
+        self.assertEqual(code, 1, verdict)
+        self.assertIn("MISMATCH", verdict)
+        self.assertNotIn("matches snapshot", verdict)
+        return verdict
+
+    @staticmethod
+    def edited(at, part, change):
+        """served: rule `at` with change(its terms or action, parsed) in place of that part."""
+        def served(rules):
+            rules[at][part] = json.dumps(change(json.loads(rules[at][part])))
+            return rules
+        return served
+
+    def test_a_changed_rule_is_a_mismatch_though_the_count_is_the_same(self):
+        show, several, edited = self.show, self.several, self.edited
+        other_link = {"Any": "All", "All": "Any"}[self.wire[several]["link"]]
+        for what, served in {
+                "a term's value": edited(show, "terms", lambda ts: [dict(ts[0], value="Beta Club")]),
+                "a term's operator": edited(show, "terms", lambda ts: [dict(ts[0], operator="notEquals")]),
+                "a term dropped": edited(several, "terms", lambda ts: ts[:-1]),
+                "the action's roster": edited(show, "action", lambda acts: [dict(acts[0], field="13")]),
+                "the action itself": edited(show, "action", lambda acts: [dict(acts[0], visibility="Hide")]),
+                "question 18's sum": edited(0, "action", lambda acts: [dict(acts[0], equation="{10}")]),
+                "how the terms combine": lambda rules: [dict(c, link=other_link) if i == several else c
+                                                        for i, c in enumerate(rules)],
+                "a rule that does not parse": lambda rules: rules[:-1] + [dict(rules[-1], terms="{broken")],
+                "one rule lost, another there twice": lambda rules: rules[:-1] + [rules[show]],
+        }.items():
+            with self.subTest(changed=what):
+                # said as what it is, not as a re-ordering
+                self.assertNotIn("order", self.assertMismatch(served).lower())
+
+    def test_the_same_rules_in_another_order_are_a_mismatch_said_to_be_the_order(self):
+        self.assertEqual(json.loads(self.wire[0]["action"])[0]["resultField"], sync.CONTACT_IDS)
+        for what, served in {
+                "question 18's sum last": lambda rules: rules[1:] + rules[:1],
+                "the last two swapped": lambda rules: rules[:-2] + [rules[-1], rules[-2]],
+                "reversed": lambda rules: rules[::-1],
+                "reversed, the counters following": lambda rules: [
+                    dict(c, index=str(i), priority=str(i)) for i, c in enumerate(rules[::-1])],
+        }.items():
+            with self.subTest(order=what):
+                self.assertIn("order", self.assertMismatch(served).lower())
+
+    def test_a_missing_or_an_extra_rule_is_a_mismatch(self):
+        for what, served in {
+                "the last rule missing": lambda rules: rules[:-1],
+                "question 18's sum missing": lambda rules: rules[1:],
+                "no rule at all": lambda rules: [],
+                "a rule twice": lambda rules: rules + rules[-1:],
+        }.items():
+            with self.subTest(what):
+                self.assertMismatch(served)
+
+    def test_the_same_rules_with_other_ids_and_counters_match(self):
+        def other_ids(rules):
+            for n, c in enumerate(rules):
+                c["id"] = str(1900000000000 + n)
+                for part in ("terms", "action"):
+                    c[part] = json.dumps([dict(item, id=f"other_{n}_{k}") if "id" in item else item
+                                          for k, item in enumerate(json.loads(c[part]))])
+            return rules
+        for what, served in {
+                "as sent": lambda rules: rules,
+                "other ids": other_ids,
+                "other counters": lambda rules: [dict(c, index=str(i + 7), priority=str(i + 9))
+                                                 for i, c in enumerate(rules)],
+                "encoded another way": lambda rules: [
+                    dict(c, **{p: json.dumps(json.loads(c[p]), sort_keys=True, separators=(",", ":"))
+                               for p in ("terms", "action")}) for c in rules],
+        }.items():
+            with self.subTest(what):
+                code, verdict = self.read_back(served)
+                self.assertEqual(code, 0, verdict)
+                self.assertIn("matches snapshot", verdict)
+                self.assertNotIn("MISMATCH", verdict)
 
 
 class RosterRepairRunbook(unittest.TestCase):

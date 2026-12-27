@@ -12,9 +12,10 @@
  *   planMoves_(sourceFolders, targetFolders, now, settleMinutes)
  *     -> {moves, merges, waiting, refused, unknown, remove}
  *
- * sourceFolders  [{id, name, subfolders: [{id, name, updated, folders: [{id, name}], trashed,
- *                                          files: [{id, name, size, updated}]}]}]
+ * sourceFolders  [{id, name, partners, subfolders: [{id, name, updated, folders: [{id, name}], trashed,
+ *                                                    files: [{id, name, size, updated}]}]}]
  *                Jotform's `Attendance photos - <Region>` folders (any other folder is ignored).
+ *                `partners`: partnersOf_ of that region's names (absent: none known, #276).
  *                A subfolder's `updated` is when the folder itself last changed; `folders` its own
  *                subfolders (Mover.gs leaves it out when it cannot tell the folder is empty: a
  *                file in the trash is still in it); `trashed` true when the folder is in Drive's
@@ -29,10 +30,12 @@
  * The layout (#225, docs/plans/2026-11-19-photo-folders-partner-month.md): a subfolder named
  * `<Partner> | <Club Name> | <MM-DD-YYYY> | <Week>` (each form's Drive integration names it; the
  * week blank or left out for a special event) is filed at `<Region>/<Partner>/<YYYY-MM>/`, the
- * month from its session date (question 17); any other name directly in the region folder, as
- * before. photoPath_(name) gives that path. A subfolder's name is never changed. Same-name
- * matching (merge, refused, one per name per run) is by name AND path: a folder of that name at
- * another path does not count.
+ * month from its session date (question 17). When the partner is blank (question 331 arrived
+ * blank, #276, docs/plans/2026-12-27-photo-blank-partner.md) it is the one partner the club's
+ * other submission subfolders in that region carry. No partner known, or two, and any other name:
+ * directly in the region folder. photoPath_ gives that path. A subfolder's name is never changed.
+ * Same-name matching (merge, refused, one per name per run) is by name AND path: a folder of that
+ * name at another path does not count.
  *
  * moves    [{region, id, name, path, to, files}]  the name is not yet at its path: Mover.gs makes
  *          a folder of that name there (first the path's folders under the region folder `to`,
@@ -95,12 +98,20 @@
  * also when maxFiles is not a whole number of at least 1. Like planMoves_, they touch no Google
  * service and do not change their inputs.
  *
- *   photoPath_(name) -> [<Partner>, 'YYYY-MM'] for a layout name, [] for any other
+ *   layoutOf_(name) -> {partner, club, month: 'YYYY-MM'} for a layout name, null for any other
+ *   partnersOf_(names) -> {<Club>: <Partner>}
+ *   photoPath_(name, partners) -> [<Partner>, 'YYYY-MM'], or [] (directly in the region folder)
  *
  * A layout name: split at `|`, each part trimmed; three parts (partner, club, date) or four (the
- * week last: any text, blank allowed); partner and club not blank; the date MM-DD-YYYY and a real
- * calendar date. Anything else (a legacy `<Club> <MM-DD-YYYY>` or the club alone, a blank partner,
- * 02-30-2026, 2026-10-30, five parts) gives [].
+ * week last: any text, blank allowed); the club not blank, the partner '' when blank; the date
+ * MM-DD-YYYY and a real calendar date. Anything else (a legacy `<Club> <MM-DD-YYYY>` or the club
+ * alone, 02-30-2026, 2026-10-30, five parts) is none.
+ *
+ * partnersOf_  each club whose layout names with a partner all carry the same one; a club with two
+ *            is left out. Clubs and partners are compared as written. No prototype, so a club
+ *            called `constructor` is a club like any other
+ * photoPath_   a layout name's own partner, else its club's in `partners` (optional), and its
+ *            month; [] with neither, and for any other name
  */
 
 const PHOTO_PREFIX = 'Attendance photos - ';
@@ -127,7 +138,7 @@ function planMoves_(sourceFolders, targetFolders, now, settleMinutes) {
         if (isRemovable_(sub, nowMs, settleMs)) plan.remove.push({ region: region, id: sub.id, name: sub.name });
         continue;
       }
-      const path = photoPath_(sub.name);
+      const path = photoPath_(sub.name, source.partners);
       const entry = { region: region, id: sub.id, name: sub.name, path: path };
       const newest = Math.max.apply(null, sub.files.map(f => f.updated.getTime()));
       if (nowMs - newest < settleMs) {
@@ -139,7 +150,7 @@ function planMoves_(sourceFolders, targetFolders, now, settleMinutes) {
         plan.refused.push(entry);
         continue;
       }
-      // the path follows from the name, so one claim per name is one per name and path
+      // the path follows from the name and the region's one `partners`: a claim per name is one per path
       const claimed = Object.prototype.hasOwnProperty.call(acted, sub.name);
       if (!there.length) {
         if (claimed) {
@@ -168,15 +179,35 @@ function planMoves_(sourceFolders, targetFolders, now, settleMinutes) {
   return plan;
 }
 
-function photoPath_(name) {
+function layoutOf_(name) {
   const parts = String(name).split('|').map(p => p.trim());
-  if (parts.length !== 3 && parts.length !== 4) return [];
+  if (parts.length !== 3 && parts.length !== 4) return null;
   const date = /^(\d{2})-(\d{2})-(\d{4})$/.exec(parts[2]);
-  if (!parts[0] || !parts[1] || !date) return [];
+  if (!parts[1] || !date) return null;
   const month = Number(date[1]), day = Number(date[2]), year = Number(date[3]);
   const real = new Date(Date.UTC(year, month - 1, day));
-  if (real.getUTCFullYear() !== year || real.getUTCMonth() !== month - 1 || real.getUTCDate() !== day) return [];
-  return [parts[0], date[3] + '-' + date[1]];
+  if (real.getUTCFullYear() !== year || real.getUTCMonth() !== month - 1 || real.getUTCDate() !== day) return null;
+  return { partner: parts[0], club: parts[1], month: date[3] + '-' + date[1] };
+}
+
+function partnersOf_(names) {
+  const partners = Object.create(null), two = new Set();
+  for (const name of names) {
+    const at = layoutOf_(name);
+    if (!at || !at.partner) continue;
+    if (!Object.prototype.hasOwnProperty.call(partners, at.club)) partners[at.club] = at.partner;
+    else if (partners[at.club] !== at.partner) two.add(at.club);
+  }
+  for (const club of two) delete partners[club];
+  return partners;
+}
+
+function photoPath_(name, partners) {
+  const at = layoutOf_(name);
+  if (!at) return [];
+  const known = partners && Object.prototype.hasOwnProperty.call(partners, at.club) ? partners[at.club] : '';
+  const partner = at.partner || known;
+  return partner ? [partner, at.month] : [];
 }
 
 /** A target subfolder's path (absent: []) is `want`. */

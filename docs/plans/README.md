@@ -13,6 +13,7 @@ names the BACKLOG items a plan is about. Newest first.
 
 | Date | Plan | Status | BACKLOG | File |
 |---|---|---|---|---|
+| 2026-12-27 | A photo subfolder with a blank partner filed under the partner its club's other subfolders carry | in-progress |  | [2026-12-27-photo-blank-partner.md](2026-12-27-photo-blank-partner.md) |
 | 2026-12-07 | The weekly table and the interactive weekly tile show week totals, and a week total adds all seven entries | done 2026-12-07 |  | [2026-12-07-sf-weekly-totals.md](2026-12-07-sf-weekly-totals.md) |
 | 2026-12-04 | Angelo Patri and Holbrook count on eight Monthly reports with no end date | done 2026-12-04 |  | [2026-12-04-sf-two-us-partners.md](2026-12-04-sf-two-us-partners.md) |
 | 2026-11-25 | The six U.S partners' Monthly Reports through October 2026 count again on the six totals reports | done 2026-11-25 |  | [2026-11-25-sf-us-monthly-totals.md](2026-11-25-sf-us-monthly-totals.md) |
@@ -22,7 +23,7 @@ names the BACKLOG items a plan is about. Newest first.
 | 2026-11-20 | The two club-days the November back-fill skipped - AusCam Club 3 2026-10-03 merged, San Pedro Sacatepequez 2026-10-17 sent as a special event | done 2026-11-27 |  | [2026-11-20-backfill-two-club-days.md](2026-11-20-backfill-two-club-days.md) |
 | 2026-11-19 | Club-level attendance by week for photo verification - viewer filters on Attendance By Club By Date, a new Girls Present by Club and Week matrix | done 2026-11-19 |  | [2026-11-19-sf-club-week-girls.md](2026-11-19-sf-club-week-girls.md) |
 | 2026-11-19 | Restore the attendance processor after another team's release overwrote it on 2026-10-26 | done 2026-11-19 |  | [2026-11-19-processor-restore.md](2026-11-19-processor-restore.md) |
-| 2026-11-19 | Photo folders filed Region / Partner / Month on the Shared Drive, the week number in the folder name | in-progress |  | [2026-11-19-photo-folders-partner-month.md](2026-11-19-photo-folders-partner-month.md) |
+| 2026-11-19 | Photo folders filed Region / Partner / Month on the Shared Drive, the week number in the folder name | done 2026-11-24 |  | [2026-11-19-photo-folders-partner-month.md](2026-11-19-photo-folders-partner-month.md) |
 | 2026-11-19 | The Club Roster Form's dropdowns refresh hourly, by an Apps Script trigger | accepted |  | [2026-11-19-hourly-club-roster-refresh.md](2026-11-19-hourly-club-roster-refresh.md) |
 | 2026-11-18 | A Region filter on the Jotform Attendance dashboard, through Account.Partner_Region__c | done 2026-11-18 | 59 | [2026-11-18-sf-region-filter.md](2026-11-18-sf-region-filter.md) |
 | 2026-11-18 | Jotform Attendance dashboard - girls present by club and date replaces the blank-submissions tile | done 2026-11-18 |  | [2026-11-18-sf-dash-club-date-table.md](2026-11-18-sf-dash-club-date-table.md) |
