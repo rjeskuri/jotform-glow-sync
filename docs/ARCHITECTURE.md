@@ -223,8 +223,10 @@ reads modules.
   U+2028/U+2029, NEL, a lone CR, VT, FF); `parseRoster_` only on `\r?\n` — an
   iOS soft line break (U+2028) merges two girls into one on the Apps Script
   side while Python sees two.
-- The sync rewrites all conditions every run, so its "nothing to do" line is
-  unreachable; `auto_sync.py` decides "changed" from CREATE/UPDATE/DELETE.
+- A plan with only `REPLACE conditions` is a write to the sync, but no change
+  to `auto_sync.py`, which decides "changed" from the CREATE, UPDATE, DELETE
+  and REQUIRED lines (RUNBOOK "Automatic sync" names the rules-only rewrites
+  it applies all the same).
 - Reactivating a girl leaves no timestamp in the Roster row (only
   `added_date`/`removed_date` exist); the Audit tab is the change record.
 - A Club Roster Form response never reactivates a girl whose `removed_date`

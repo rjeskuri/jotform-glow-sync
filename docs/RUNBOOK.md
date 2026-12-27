@@ -160,8 +160,14 @@ What to know:
   The runner always passes it (and refuses `--roster` without it). Its dry run
   prints the form's status first (`Form: <id> status ENABLED`) and refuses
   `--apply` on a disabled form without `--disabled-ok`.
-- The sync rewrites every condition on every run (`REPLACE conditions` is
-  always in the plan); "changed" means a `CREATE`, `UPDATE` or `DELETE` line.
+- The sync writes the form's rules only when it creates, updates or deletes a
+  roster, or when the rules on the form differ from the ones it generates. It
+  then replaces all of them (`REPLACE conditions` in the plan), so a rule added
+  by hand is wiped. Otherwise it prints `(conditions unchanged - skipping the
+  rewrite)`.
+- A plan with only `REPLACE conditions` is a rules-only difference. The runner
+  does not count it as a change and applies it on its own only for question
+  18's rules and the special-event rules ("Automatic sync").
 - Never `--prune` a live form. It deletes questions and is for fresh clones
   only; the sync refuses it on any form with submissions.
 - A `!` line saying Club Name (question 5) **changes** for an existing club
