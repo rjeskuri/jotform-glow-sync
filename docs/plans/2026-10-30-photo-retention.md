@@ -192,8 +192,9 @@ First the docs of #183 (RUNBOOK "Photo mover", the mover plan's dated notes) lan
 
 1. `removeTrigger`.
 2. The repo's `Plan.gs` and `Mover.gs` live, whole files: pushed with clasp (a pull before as the
-   backup, a pull after as the read-back) or pasted; the manifest is unchanged (RUNBOOK "Photo
-   mover", "Updating the live project (retention, #183)"). Google may ask to authorise again.
+   backup, a pull after, into another folder, as the read-back) or pasted; the manifest is unchanged
+   (RUNBOOK "Photo mover", "Updating the live project (retention, #183)"). Google may ask to
+   authorise again.
 3. `previewMoves` with `RETENTION_DAYS` unset → `retention off`, moves as before, no
    `CONFIG refused`.
 4. Script Properties: `RETENTION_DAYS` = `90`; then `previewMoves`, repeated while its log says

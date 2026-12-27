@@ -9,6 +9,10 @@ first snapshots the form as it is (glow/backup.py: backups/<id>/*-<stamp>.json,
 never over the -latest files, which may be the snapshot being restored) - the
 way back from the restore itself: --from properties-<stamp>.json.
 
+After the write the rules are read back and compared with the snapshot's the
+way the sync compares them: every rule's content and their order, the ids and
+index/priority counters aside. Any difference is a MISMATCH and exit code 1.
+
 Because the questions stay, a snapshot must still fit them. It is refused
 when its rules test a club on the Club picker - or list one in the club guard
 - that the picker does not offer today: those clubs' rosters would never
@@ -41,6 +45,7 @@ from glow.cli import api_key, run          # noqa: E402
 from glow.jotform import Client   # noqa: E402
 from glow import sync as glow_sync             # noqa: E402
 from glow.sync import CLUB_NAME   # noqa: E402
+from sync_attendance_form import rule_delta, same_conditions   # noqa: E402
 
 
 def contact_ids_note(conditions, questions):
@@ -87,10 +92,25 @@ def stale_club_terms(conditions, questions):
 
 
 def unreadable_rules(conditions):
-    """Ids of a snapshot's rules whose terms or action do not parse as Jotform's lists - a
-    snapshot with one is not something to put back on a live form."""
+    """Ids of the rules whose terms or action are missing or do not parse as Jotform's lists -
+    a snapshot with one is not something to put back on a live form, nor could the restore be
+    checked: the sync's comparison refuses such a rule."""
     return [str(c.get("id")) if isinstance(c, dict) else "?" for c in conditions
-            if glow_sync.rule_parts(c) is None]
+            if glow_sync.rule_parts(c) is None or c.get("terms") is None or c.get("action") is None]
+
+
+def mismatch(served, conditions):
+    """How the rules read back differ from the snapshot's, None when they match. The order
+    counts: Jotform runs the rules last to first, so rule 0 (question 18's sum) runs last."""
+    bad = unreadable_rules(served)
+    if bad:
+        return f"{len(bad)} rule(s) on the server do not parse"
+    if same_conditions(served, conditions):
+        return None
+    _, missing, extra = rule_delta(served, conditions)
+    if not missing and not extra:
+        return "the same rules in another order"
+    return f"{missing} rule(s) of the snapshot not on the server, {extra} on the server not in the snapshot"
 
 
 def main():
@@ -156,11 +176,11 @@ def main():
                     {"properties": {"conditions": conditions}}, "PUT conditions")
 
     after = client.get(f"/form/{args.form}/properties")
-    n = len(after.get("conditions", []))
-    ok = n == len(conditions)
-    print(f"RESTORED: {n} conditions on the server "
-          f"({'matches snapshot' if ok else 'MISMATCH - investigate'})")
-    sys.exit(0 if ok else 1)
+    served = after.get("conditions") or []
+    wrong = mismatch(served, conditions)
+    verdict = f"MISMATCH - {wrong}: investigate" if wrong else "matches snapshot"
+    print(f"RESTORED: {len(served)} conditions on the server ({verdict})")
+    sys.exit(1 if wrong else 0)
 
 
 if __name__ == "__main__":

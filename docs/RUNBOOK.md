@@ -381,7 +381,7 @@ the automation: `AUTO_SYNC_APPLY=0` (or clear the two Script Properties).
 - **When:** before any live write to a form (the tools that write also snapshot on their own); a restore when a rules change must be undone.
 - **Dry run:** `restore_conditions.py` without `--apply`: what the snapshot holds against the live form, and any refusal.
 - **Apply:** `--apply`, Ryan's go.
-- **Verify:** the restore re-reads the form: `RESTORED: N conditions on the server (matches snapshot)`.
+- **Verify:** the restore re-reads the form: `RESTORED: N conditions on the server (matches snapshot)`. The rules are compared by content and order, not counted; `MISMATCH` (exit 1) says what differs.
 - **Rollback:** the restore below, or Jotform's Revision History; a restore is undone with the snapshot it took first.
 
 ```bash
@@ -402,7 +402,7 @@ rollback path. `backups/` holds rosters and never enters git.
   (`backups/<id>/*-<stamp>.json`, never over the `-latest` files, which may be the
   snapshot being restored) and prints the way back: `--from properties-<stamp>.json`.
 - It refuses a snapshot without conditions, and one with a rule whose terms or
-  action do not parse - `--force` does not override that. A snapshot whose rules
+  action are missing or do not parse - `--force` does not override that. A snapshot whose rules
   test a club the Club picker no longer offers is refused too; there `--force`
   restores anyway ("Club names two partners share", Restoring conditions).
 
@@ -1233,9 +1233,8 @@ Jotform's Revision History. The image carries no translated text (q13 is in
 files there were deleted that day and the four regional forms' mapping lost its upload row; the
 template follows in step 1). Since <date> the photos are copied by Jotform's Google Drive
 integration into the My Drive of Ryan's company account (Ryan, 2026-10-21: Jotform uses only
-that account), folder `Attendance photos - <Region>`, one subfolder per submission named
-`{Club Name} {Date}` (since 2026-10-30, e.g. `Sunrise Club 10-30-2026`; before that the club
-name only), uploaded files only, no PDF (the PDF renders every ticked
+that account), folder `Attendance photos - <Region>`, one subfolder per submission (its name is
+below), uploaded files only, no PDF (the PDF renders every ticked
 girl's name). The photo mover then moves each subfolder into that region's folder on the
 company Shared Drive ("Photo mover", below). The photo stays required on the forms. The photos
 before <date> (677 by 2026-10-06) are in Jotform only, behind its login. Sharing: the owner and
@@ -1248,13 +1247,15 @@ is deleted from Drive until the photo mover's retention is live. Jotform keeps i
 
 **The date in a folder's name is the session date** (question 17, the date the mentor picks),
 not the upload date (#225; checked by eye on two folders, 2026-11-23).
-**Planned (#225, not live yet):** the subfolder naming becomes `{Partner} | {Club Name} | {Date} | {Week}` (e.g. `Sunrise Partners | Sunrise Club |
-10-30-2026 | 4`; `{Week}` is question 100, blank for a special event), and the photo mover files
-such a folder under `<Region>/<Partner>/<YYYY-MM>/` ("Photo mover", below). It waits for question
-331 (Partner) to be filled on the forms with the Club picker (a calculation the sync generates,
-CLAUDE.md rule 3; a follow-up ticket); the order and every step: the
-[plan](plans/2026-11-19-photo-folders-partner-month.md), Rollout. Until then step 2's naming
-below stands.
+
+**The subfolder's name** is `{Partner} | {Club Name} | {Date} | {Week}` on the template, Africa,
+Asia and Latin America forms since 2026-11-23 (#225,
+[plan](plans/2026-11-19-photo-folders-partner-month.md)), e.g. `Sunrise Partners | Sunrise Club |
+11-27-2026 | 4`. `{Week}` is question 100, blank for a special event. `{Partner}` is question 331,
+filled by a calculation the sync generates ("Club names two partners share", The Partner fill).
+The photo mover files such a subfolder under `<Region>/<Partner>/<YYYY-MM>/` ("Photo mover",
+below). From 2026-10-30 to 2026-11-23 the name was `{Club Name} {Date}`, before that the club name
+only.
 
 `python3 tools/integration_status.py` reads every form's integration: an `ok (one action, …,
 Account_Name__c from q5, …, no upload)` line is right, a mapped photo reads `NOT RIGHT: the
@@ -1295,12 +1296,14 @@ plain `diff` of the snapshot before and the one after.*
    Settings → Integrations → Google Drive → Authorize → log in as Ryan's company account (the
    one the photo mover runs on) → Folder Name `Attendance photos - Template` (the photo mover's
    source folder, made at its setup before this step: "Photo mover") → Create Subfolders for Submissions ON,
-   name = the "Club Name" field that is **question 5** (the hidden text field; the builder shows
+   name = four fields with ` | ` (space, bar, space) typed between them: Partner (question 331,
+   hidden), the "Club Name" field that is **question 5** (the hidden text field; the builder shows
    the Club picker under the same label - prefer the hidden one; if only the picker is offered,
-   use it and say so in the plan's Result), a space, then the "Date" field (question 17,
-   mmddyyyy with `-`) - the setting reads `{Club Name} {Date}`, as on every active form since
-   2026-10-30 (before that it was the club name only) → Send Uploaded Files
-   ON → **Send Submission PDFs OFF** → Save. After: `backup_forms.py --form 262352490535154`
+   use it and say so in the plan's Result), the "Date" field (question 17, `mm-dd-yyyy`) and the
+   week (question 100) - the setting reads `{Partner} | {Club Name} | {Date} | {Week}`, as on every
+   active form since 2026-11-23. With spaces only between them, as first entered on 2026-11-23, the
+   photo mover does not recognise the name and files the folder directly in the region folder →
+   Send Uploaded Files ON → **Send Submission PDFs OFF** → Save. After: `backup_forms.py --form 262352490535154`
    and the diff → hunks inside `integrations` only (a block added, or nothing visible: see the
    next line), nothing else changed. Then
    `python3 tools/integration_status.py --form 262352490535154` → the `other integrations:`
@@ -1343,7 +1346,7 @@ plain `diff` of the snapshot before and the one after.*
 4. **Read back, within a few minutes:**
    - Drive (as Ryan's company account; once the photo mover runs, on the Shared Drive's
      Template folder instead): folder `Attendance photos - Template` → one subfolder named
-     exactly `<that club> <that date>` → one image file, **no PDF**.
+     exactly `<its partner> | <that club> | <that date> | <week>` → one image file, **no PDF**.
    - Salesforce (read-only SOQL): exactly one new batch for that club and date,
      `Processing_Status__c = 'Failed'`, `Status_Message__c LIKE 'Duplicate:%'` (it added nobody),
      0 `Attendance__c` rows (`SELECT COUNT() FROM Attendance__c WHERE Attendance_Batch__c =
@@ -1368,8 +1371,8 @@ plain `diff` of the snapshot before and the one after.*
      paused the notification, `emails` back to the original. Delete the test submission in
      Jotform Tables (Ryan; it frees no space for 30 days), or leave it: it holds one girl's tick
      and a test photo.
-   - If the subfolder shows a name other than the club's (the picker's text, or empty): fix the
-     Form Fields choice before any regional form.
+   - If the name's club part is not the club's name (the picker's text, or empty), or a ` | ` is
+     missing: fix the subfolder name setting (step 2) before any regional form.
 5. **The regional forms**, at a quiet moment, smallest first: Latin America `262383455778067`,
    Asia `262383129464057`, Africa `262382821971058` (U.S skipped: it is being disabled). Per
    form: `python3 backup_forms.py --form <id>` before; the same settings, folder
@@ -1413,7 +1416,7 @@ days, and after that Google deletes it.
 
 ## Photo mover
 
-- **When:** setting it up (once, before #63 points the forms' Drive integrations at its source folders), the template's test upload after #63, a `REFUSED`, `MOVE_FAILED`, `MERGE_FAILED`, `REMOVE_FAILED` or `RESCUE_FAILED` in the log, restoring a removed subfolder, or stopping it.
+- **When:** setting it up (once, before #63 points the forms' Drive integrations at its source folders), the template's test upload after #63, a `NO_PARTNER`, `REFUSED`, `MOVE_FAILED`, `MERGE_FAILED`, `REMOVE_FAILED` or `RESCUE_FAILED` in the log, restoring a removed subfolder, or stopping it.
 - **Status:** built offline 2026-10-21 (ticket #89); set up and its trigger installed 2026-10-23 ([plan](plans/2026-10-21-drive-photo-mover.md#result)); every real move then failed (Drive does not move a folder from My Drive into a Shared Drive), fixed in the repo 2026-10-24 (#132: the files move one by one into a folder made there) and pasted live by Ryan 2026-10-25; #144 (the emptied subfolders removed to the trash, and the rescue) built offline 2026-10-30, waiting for Ryan to confirm its rule and paste it, "Updating the live project (#144)" below.
 - **Dry run:** `previewMoves` in the standalone project's editor (as Ryan's company account): the log lists what would move, be removed (`would remove N`) and be rescued from the trash (`would rescue N`), by counts and folder names; nothing changes.
 - **Apply:** Ryan's go, after the template's integration (#63, "Photos" steps 1-2) and its test upload, before any regional form's: `moveSettledPhotos` by hand once, then `installTrigger` (every 15 minutes). Pushing the code: `drive-sync/README.md`, step 4 (Node 18, clasp 2.4.2; or paste by hand, below).
@@ -1427,15 +1430,20 @@ owned by Ryan's company account - not the sheet's script, whose scopes must not 
 for 10 minutes from `Attendance photos - <Region>` into that region's folder on the Shared Drive.
 Setup, Script Properties and the push: `drive-sync/README.md`.
 
-**Where a subfolder goes** (#225, in the repo since 2026-11-19; live once pasted, [plan](plans/2026-11-19-photo-folders-partner-month.md)):
+**Where a subfolder goes** (#225, live since 2026-11-23, [plan](plans/2026-11-19-photo-folders-partner-month.md)):
 a subfolder named `<Partner> | <Club Name> | <MM-DD-YYYY> | <Week>` (the week blank or left out
 for a special event) goes in `<Region>/<Partner>/<YYYY-MM>/`, the month from its session date;
 the mover finds the partner and month folders by name (one in the trash does not count) and
-makes them when missing. Any other name (`<Club> <MM-DD-YYYY>`, the club alone, a blank partner,
-a date that is not a real date) goes directly in the region folder, as before. The subfolder's
-own name never changes, and a same-name folder counts only at its own path (a merge, a
-`REFUSED`). The folders already on the Shared Drive stay where they are until their one-time
-re-filing ("Re-filing the existing folders (#237)", below: their names carry no partner).
+makes them when missing. A blank partner (`| <Club Name> | <MM-DD-YYYY> | <Week>`: question 331
+arrived blank; #276, in the repo since 2026-12-27, live once pasted,
+[plan](plans/2026-12-27-photo-blank-partner.md)) is taken from the names of the club's other
+submission subfolders in that region, live or in My Drive's trash (30 days), when they all carry
+the same one. None known, or two: directly in the region folder, with a `NO_PARTNER` line in the
+log. Any other name (`<Club> <MM-DD-YYYY>`, the club alone, a date that is not a real date) goes
+directly in the region folder, as before. The subfolder's own name never changes, and a same-name
+folder counts only at its own path (a merge, a `REFUSED`). The folders filed before that, whose
+names carry no partner, were re-filed once, on 2026-11-24 ("Re-filing the existing folders
+(#237)", below).
 
 The order, each live step on Ryan's go (Ryan, 2026-10-22):
 
@@ -1505,15 +1513,15 @@ no new scope, no new service):
    the plan's Result. From then on the mover removes the emptied subfolders (step 6 of the
    paste above).
 
-**Updating the live project (#225)** (Ryan, on his go; the
+**Updating the live project (#225)** (done 2026-11-23; the
 [plan](plans/2026-11-19-photo-folders-partner-month.md), Rollout): `removeTrigger`, the same
 paste of `Plan.gs` and `Mover.gs` (the manifest unchanged: no new scope, no new service),
 `previewMoves` (the existing subfolders log as before, without a target path; nothing changes),
 then `installTrigger`. The new code files only the new naming under partner and month, so it
-can go live before any form's naming changes.
+went live before the forms' naming changed, the same day.
 
-**Re-filing the existing folders (#237)** (Ryan, once, on his go, after #225's naming is live on
-the forms; the [plan](plans/2026-11-23-refile-photo-folders.md), Rollout). The club folders the
+**Re-filing the existing folders (#237)** (Ryan, once, on his go; done 2026-11-24, and run again
+2026-12-16, #276; the [plan](plans/2026-11-23-refile-photo-folders.md), Rollout). The club folders the
 mover filed before #225 are moved once under `<Region>/<Partner>/<YYYY-MM>/`, or
 `<Region>/<Partner>/undated/` for a name with no date, keeping their names and photos. In short:
 the Roster and Partners exports, `tools/refile_list.py` (it writes `RefileList.gs`, the club →
@@ -1541,12 +1549,15 @@ kept apart, and is not to be edited. Only the run that completes the read plans,
 trash` and, on the real run, trashes. Nothing is planned or trashed from a partial read.
 
 1. Ryan: `removeTrigger` (`removeTrigger: 1 trigger(s) deleted; the mover is stopped`).
-2. Claude, on Ryan's go: `clasp pull` of the live project first (the backup, and which commit
-   is live), then main's `drive-sync/Plan.gs` and `Mover.gs` pushed with clasp 2.4.2 on Node 18
+2. Claude, on Ryan's go: `clasp pull` of the live project first, into a folder of its own (never
+   `drive-sync/`): the backup, and which commit is live. Keep it until the next run's log is good.
+   Then main's `drive-sync/Plan.gs` and `Mover.gs` pushed with clasp 2.4.2 on Node 18
    on the company login (`~/.config/clasp-company/`, not the global login `appsscript/` uses).
-   The manifest is unchanged: no new scope, no new service. Then `clasp pull` again and compare
-   with main. clasp 2.4.2 can print `Pushed N files.` after an error and exit 0 (#225's Result),
-   so the read-back decides. Or Ryan pastes the two files whole.
+   The manifest is unchanged: no new scope, no new service. Then `clasp pull` again, into another
+   folder (a second pull into the first would overwrite the backup), and compare with main. clasp
+   2.4.2 can print `Pushed N files.` after an error and exit 0 (#225's Result), so the read-back
+   decides. Or Ryan pastes the two files whole; when clasp cannot log in, first copy the editor's
+   `Plan.gs` and `Mover.gs` out: that copy is the backup.
 3. Ryan: `previewMoves` with `RETENTION_DAYS` unset: `retention off (RETENTION_DAYS not set)`,
    the moves as before, no `CONFIG refused`.
 4. Ryan: Script Properties → `RETENTION_DAYS` = `90`.
@@ -1584,6 +1595,25 @@ Rollback: delete `RETENTION_DAYS` (retention is off from the next run; the `RETE
 values are then unused and may be deleted); the code: the previous `Plan.gs` and `Mover.gs`,
 pushed or pasted back.
 
+**Updating the live project (#276)** (Ryan, on his go; the
+[plan](plans/2026-12-27-photo-blank-partner.md), Rollout). A blank partner is then taken from the
+club's other subfolders. The steps are the retention update's, above, 1 to 3, and it can be done in
+the same sitting. What differs:
+
+1. First renew the company clasp login (it had expired on 2026-12-27) and `clasp pull` the live
+   project into a folder of its own: the backup, and the only rollback, since which version is live
+   is not certain (the plan's Rollout). If clasp cannot log in, copy the editor's `Plan.gs` and
+   `Mover.gs` out instead, before any paste.
+2. `removeTrigger`, then `Plan.gs` and `Mover.gs` pushed or pasted, pulled again into another folder
+   and compared with main; if they differ, paste. Leave `RETENTION_DAYS` unset: the two files hold
+   the retention code too, and it stays off.
+3. `previewMoves`: a blank-partner subfolder still in My Drive has its target path, or its
+   `NO_PARTNER` line. Then `installTrigger`, and read the next run's log (`0 failure(s)`). Keep the
+   backup until that log is good.
+
+Rollback: the backup's two files pushed or pasted back, or `removeTrigger`. A photo already filed
+stays where it is.
+
 What the log says, per region: `move N, merge N (F file(s) in, K kept), waiting N, refused N,
 remove N, rescue N`, then the folders by name (club and date; never a file's name or contents).
 A subfolder filed under a partner and month has its target after its name: `would move "<name>"
@@ -1615,9 +1645,17 @@ directly in the region folder has none.
 - **waiting**: a file changed less than 10 minutes ago, or another subfolder of the same name
   moved or merged files this run; the next run takes it (a backlog of same-name copies clears
   one per run).
+- **NO_PARTNER** (#276): `NO_PARTNER <Region> "<name>": …`. The subfolder's name has a blank partner,
+  and the names of its club's other subfolders in that region give none, or two. Its photos go
+  directly in the region folder. On the Shared Drive move that folder by hand into
+  `<Partner>/<YYYY-MM>/` (the line gives the month; the club's partner is in the Roster tab). The
+  run that files it logs the line, and so does a `previewMoves` before it.
 - **TIME_BUDGET**: the run stopped reading after about 2 minutes (half its budget), or stopped
   moving at 4.5; what it did not read is not touched, and the next run carries on (a move cut
-  short, its folder made and some files moved, is finished by the next run as a merge).
+  short, its folder made and some files moved, is finished by the next run as a merge). The one
+  exception is a blank-partner name (#276): if its club's partner became known, or stopped being
+  known, in between, the rest goes to the other place, so look in both the region folder and
+  `<Partner>/<YYYY-MM>/`. A region whose subfolders were not all listed by then waits whole (#276).
 - **REFUSED**: two or more folders of that name on the Shared Drive already (at its path). Move
   or merge it by hand (pick the right folder), or rename one of the two there. `REFUSED "<name>"
   to <Region>/<Partner>/<YYYY-MM>: 2 folders named "<Partner>" in the region folder` (or `named
@@ -1632,7 +1670,8 @@ directly in the region folder has none.
   folder (`folder not confirmed, its files stay in My Drive`: the next run merges into it if it
   exists, or moves again); the line names the region and the folder, the rest of the run goes
   on, the run ends in an error and Google sends the owner its failure summary. A move whose
-  folder exists but whose files did not all move is finished by the next run as a merge.
+  folder exists but whose files did not all move is finished by the next run as a merge (a
+  blank-partner name may go on at the other place: look in both, **TIME_BUDGET** above).
   A permission error means Ryan's role on the Shared Drive is below Content manager, or the
   advanced Drive service is not enabled (above). Before 2026-10-24 every move failed with
   `cannot use this operation on a shared drive item`: the folder move Drive does not support
@@ -2375,9 +2414,15 @@ What the tool does and guards:
   dropdown refresh and a runner dry run (the sync restores the rosters,
   `~ restored roster …`, within its bands). One club that starts again
   without the undo: the partner sends "Enroll a NEW club" (its section shows
-  no club to change); the duplicate guard holds it as a re-enrollment with
-  its names on file, Ryan releases it from the Monday e-mail ("Working the
-  ReviewQueue") and `planClub_` reactivates the rows by name.
+  no club to change) and the club **reopens at once, with no hold**:
+  `planClub_` reactivates the rows of the girls named in the list, adds the
+  other names as new rows, and the next sync restores the roster. The
+  duplicate guard holds it only when another partner's club has the name
+  (`RosterOps.gs` `newClubHoldReasons_`: "this club is on file with no
+  active girl, and the club name is already used by …"; "Working the
+  ReviewQueue"). So a club closed for good, one merged into another for
+  example, must not be enrolled again under its old name: tell the partner.
+  (Corrected 2026-12-27: this said the guard holds every such club.)
 
 ## Roster rebuild and upload (offline path)
 
@@ -3275,8 +3320,8 @@ months on `Attendance__c.Attendance_Date__c`.
 **Running it** (the plan's Rollout; each live step on Ryan's go, VPN off, from the repository
 root). The script writer `tools/sf_record_flags.py` reads the sheet's exports and Salesforce and
 writes the anonymous Apex, ids only: for Account it needs the day's Roster and Partners exports
-(the deactivated clubs' Club accounts and the `jotform=no` partners' accounts, which Apex cannot
-read: Ryan, decision 1a); for Account it first counts the Households Settings rows with NPSP Automatic Household Naming
+(the deactivated clubs' Club accounts, found as below, and the `jotform=no` partners' accounts,
+which Apex cannot read: Ryan, decision 1a); for Account it first counts the Households Settings rows with NPSP Automatic Household Naming
 on, and for Contact the three things the NPSP and Volunteers workflow rules act on; it writes no
 script while any count is not 0 (the guards, below). Each
 script is pasted in full in the session, then `sf apex run` runs it and prints no job id (a
@@ -3296,6 +3341,23 @@ sf data query -o glow -q "SELECT Id, Status, JobItemsProcessed, TotalJobItems, N
 
 The same with `--mode flag` is the run (Account first, then the guard and Contact, at a quiet
 hour), after Ryan confirmed the dry run's counts on the ticket; `--mode clear` is the way back.
+
+**How a deactivated club's account is found:** the Club account named as question 5 sends the club.
+One named `<club> - <partner>` is the club's, whatever its parent: the name says whose it is. One of
+the plain name is the club's only when its parent is the account of the club's own partner
+(`glow/sf_partners.csv`), and of several of one name the club's is the one under that partner. The
+run stops, no script written, naming the club and the fix, when no account carries the name, when
+the parent does not tell several apart, or when a lone account of the plain name cannot be placed: it
+has no parent, its parent is no partner of the map, or the club's own partner is missing from the map.
+
+- 2026-12-27 (#271): a deactivated club without an account of its own is left alone, not matched to
+  a namesake. When the only account of its name is under another partner of the map, the tool prints
+  one line, `… has no Club account of its own: …` (the club, its partner, the account id, that
+  account's partner), takes no account for this club and goes on; nothing needs fixing (such clubs
+  are a known setup: [plan](plans/2026-09-30-salesforce-clubs.md), "The held same-name clubs").
+  Before this a lone account of the name was taken without a look at its parent, and the run of
+  2026-10-26 flagged two active clubs of other partners as obsolete. Read the tool's lines on such
+  clubs before the script runs.
 
 **The guard** (Ryan, 2026-10-23, option a): two NPSP workflow rules, `Preferred_Email__c` and
 `Preferred_Phone__c`, fire on any edit of a Contact whose Email or Phone is blank and fill it from
