@@ -3,6 +3,7 @@ title: Attendance processor - a corrected re-submission adds its missing girls t
 author: Claude (with Ryan's decisions of 2026-10-22)
 status: done             # ticket #108; deployed 2026-10-24 06:48 UTC; step 7 (the read-back) taken 2026-12-27 (Result)
 created: 2026-10-22
+done: 2026-12-27
 intent: none - Ryan's request of 2026-10-22 (staff meeting, "names not being added"; ticket #108)
 ---
 

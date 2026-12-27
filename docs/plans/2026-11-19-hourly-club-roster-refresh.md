@@ -3,6 +3,7 @@ title: The Club Roster Form's dropdowns refresh hourly, by an Apps Script trigge
 author: Claude (ticket #228, PR #234)
 status: done             # ticket #228; pushed and installed 2026-11-20 (Result)
 created: 2026-11-19
+done: 2026-11-20
 intent: ticket #228 - a roster change made by a tool reaches the Club Roster Form without someone running the menu item
 ---
 

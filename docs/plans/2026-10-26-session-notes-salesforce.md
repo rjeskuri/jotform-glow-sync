@@ -3,6 +3,7 @@ title: The session notes in Salesforce - Attendance_Batch__c.Session_Notes__c, m
 author: Claude (ticket #106, with Ryan's answers of 2026-10-26)
 status: done             # ticket #106; the field deployed and four forms mapped 2026-10-26, the switch on; the proof (Rollout step 6) taken 2026-12-27 (Result)
 created: 2026-10-26
+done: 2026-12-27
 intent: Ryan, 2026-10-22 (epic #93, item 3) - decide "whether it should reach Salesforce (a field on Attendance_Batch__c + the integration mapping)"; 2026-10-26 - yes, and every Salesforce user may read it
 ---
 
