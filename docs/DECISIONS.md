@@ -946,6 +946,7 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
   - A newly inactive partner, or another partner that stops reporting through Jotform, is a new ticket: a fresh retrieve, the filter values edited, check-only, Ryan's go, deploy.
   - The U.S partners stay in `glow/sf_partners.csv` and in Salesforce; only the reports and the dashboard filter leave them out.
 - 2026-11-25: amended by #267 (the 2026-11-25 entry below): six totals reports on D1, D3 and D4 count the U.S Monthly Reports through October 2026 again; every other Monthly report, item 19, the three not-submitted lists and the Partner filter keep this exclusion.
+- 2026-12-04: amended by #270 (the 2026-12-04 entry below): on those six and D2's two summit reports Angelo Patri School and Holbrook Unified School District count in every month, and the other four through October 2026; the other 13 Monthly reports on D1-D5, item 19, the three not-submitted lists and the Partner filter keep this exclusion of all six.
 
 ### 2026-10-26 — Backed-up live writes go through without a prompt
 
@@ -1055,3 +1056,15 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
   - A U.S Monthly Report for November 2026 or later stays out of every report, the six totals reports too.
   - The kept reports keep the #209 exclusion in every month, so for January-October 2026 a totals report and a who-reported or approval report on the same dashboard count different partners.
   - The six reports' filters still match the U.S partners by name (2026-11-05); a change to them is a new ticket from a fresh retrieve.
+- 2026-12-04: amended by #270 (the 2026-12-04 entry below): the cutoff holds for four of the six; Angelo Patri School and Holbrook Unified School District count with no end date, and D2's two summit reports, kept on the full exclusion here, follow the same rule.
+
+### 2026-12-04 — Angelo Patri and Holbrook count on eight Monthly reports with no end date (#270)
+
+- Since #270 Angelo Patri School and Holbrook Unified School District count in every month, with no end date, on eight reports: #267's six totals reports and D2's two summit reports, Local and Regional Summits By Month 2 (item 8, `00ORP000005uekf2AA`) and Summit Types Completed (`00ORP000009p0Qc2AI`). The other four U.S partners, Detroit Public Schools, Ewa Makai Middle School, Farmington Municipal School District and HOLA, count on the eight through October 2026 (`Period__c` before 2026-11-01). On each, #209's locked `DHIS2__c$Account__c notEqual` item names those four, ORed with #267's Period item (deploy `0AfRP000002lhmj0AA`, 2026-12-04, on Ryan's go; [plan](plans/2026-12-04-sf-two-us-partners.md); RUNBOOK "Monthly Report dashboards in Salesforce").
+- This amends 2026-11-05 (#209) and 2026-11-25 (#267) for those eight reports only. The other 13 Monthly reports on D1-D5, item 19, the three not-submitted lists and the Jotform Attendance dashboard's Partner filter keep leaving out all six.
+- **Why:** Ryan, 2026-11-30: the two are the U.S partners still reporting, so the monthly dashboards should show them through December and beyond. #267 rejected counting without a cutoff because the U.S had no active months after October; that holds for the other four only. The summit reports were added on 2026-12-04, when GLOW asked for the U.S partners on D2's summits part too.
+- **Rejected:** a later cutoff for the two (Ryan: no end date); counting them on the who-reported, approval and on-time reports and item 19 too (Ryan, 2026-11-30: the totals reports only; the summit reports are the one addition); a separate change for the summit reports (Ryan folded them into #270: one build, one check-only, one deploy).
+- **Consequences:**
+  - The two partners' reports show in the totals and the summits, but not in the approval, on-time and who-reported figures of the same dashboards.
+  - The filters match by account name. The eight reports no longer name the two, so a renamed Angelo Patri or Holbrook account keeps counting there; it would start to count on the 14 reports that still name all six (13 on D1-D5 and item 19). A renamed account of one of the four would count on those 14 in every month, and on the eight from November 2026 too.
+  - A rollback goes in reverse: #270 first, then #267, then #209 (RUNBOOK "Monthly Report dashboards in Salesforce", Rollback of #270).
