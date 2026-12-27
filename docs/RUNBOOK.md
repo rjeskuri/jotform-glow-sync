@@ -381,7 +381,7 @@ the automation: `AUTO_SYNC_APPLY=0` (or clear the two Script Properties).
 - **When:** before any live write to a form (the tools that write also snapshot on their own); a restore when a rules change must be undone.
 - **Dry run:** `restore_conditions.py` without `--apply`: what the snapshot holds against the live form, and any refusal.
 - **Apply:** `--apply`, Ryan's go.
-- **Verify:** the restore re-reads the form: `RESTORED: N conditions on the server (matches snapshot)`.
+- **Verify:** the restore re-reads the form: `RESTORED: N conditions on the server (matches snapshot)`. The rules are compared by content and order, not counted; `MISMATCH` (exit 1) says what differs.
 - **Rollback:** the restore below, or Jotform's Revision History; a restore is undone with the snapshot it took first.
 
 ```bash
@@ -402,7 +402,7 @@ rollback path. `backups/` holds rosters and never enters git.
   (`backups/<id>/*-<stamp>.json`, never over the `-latest` files, which may be the
   snapshot being restored) and prints the way back: `--from properties-<stamp>.json`.
 - It refuses a snapshot without conditions, and one with a rule whose terms or
-  action do not parse - `--force` does not override that. A snapshot whose rules
+  action are missing or do not parse - `--force` does not override that. A snapshot whose rules
   test a club the Club picker no longer offers is refused too; there `--force`
   restores anyway ("Club names two partners share", Restoring conditions).
 
@@ -2375,9 +2375,15 @@ What the tool does and guards:
   dropdown refresh and a runner dry run (the sync restores the rosters,
   `~ restored roster …`, within its bands). One club that starts again
   without the undo: the partner sends "Enroll a NEW club" (its section shows
-  no club to change); the duplicate guard holds it as a re-enrollment with
-  its names on file, Ryan releases it from the Monday e-mail ("Working the
-  ReviewQueue") and `planClub_` reactivates the rows by name.
+  no club to change) and the club **reopens at once, with no hold**:
+  `planClub_` reactivates the rows of the girls named in the list, adds the
+  other names as new rows, and the next sync restores the roster. The
+  duplicate guard holds it only when another partner's club has the name
+  (`RosterOps.gs` `newClubHoldReasons_`: "this club is on file with no
+  active girl, and the club name is already used by …"; "Working the
+  ReviewQueue"). So a club closed for good, one merged into another for
+  example, must not be enrolled again under its old name: tell the partner.
+  (Corrected 2026-12-27: this said the guard holds every such club.)
 
 ## Roster rebuild and upload (offline path)
 
