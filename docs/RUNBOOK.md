@@ -1546,12 +1546,15 @@ kept apart, and is not to be edited. Only the run that completes the read plans,
 trash` and, on the real run, trashes. Nothing is planned or trashed from a partial read.
 
 1. Ryan: `removeTrigger` (`removeTrigger: 1 trigger(s) deleted; the mover is stopped`).
-2. Claude, on Ryan's go: `clasp pull` of the live project first (the backup, and which commit
-   is live), then main's `drive-sync/Plan.gs` and `Mover.gs` pushed with clasp 2.4.2 on Node 18
+2. Claude, on Ryan's go: `clasp pull` of the live project first, into a folder of its own (never
+   `drive-sync/`): the backup, and which commit is live. Keep it until the next run's log is good.
+   Then main's `drive-sync/Plan.gs` and `Mover.gs` pushed with clasp 2.4.2 on Node 18
    on the company login (`~/.config/clasp-company/`, not the global login `appsscript/` uses).
-   The manifest is unchanged: no new scope, no new service. Then `clasp pull` again and compare
-   with main. clasp 2.4.2 can print `Pushed N files.` after an error and exit 0 (#225's Result),
-   so the read-back decides. Or Ryan pastes the two files whole.
+   The manifest is unchanged: no new scope, no new service. Then `clasp pull` again, into another
+   folder (a second pull into the first would overwrite the backup), and compare with main. clasp
+   2.4.2 can print `Pushed N files.` after an error and exit 0 (#225's Result), so the read-back
+   decides. Or Ryan pastes the two files whole; when clasp cannot log in, first copy the editor's
+   `Plan.gs` and `Mover.gs` out: that copy is the backup.
 3. Ryan: `previewMoves` with `RETENTION_DAYS` unset: `retention off (RETENTION_DAYS not set)`,
    the moves as before, no `CONFIG refused`.
 4. Ryan: Script Properties → `RETENTION_DAYS` = `90`.
@@ -1595,15 +1598,18 @@ club's other subfolders. The steps are the retention update's, above, 1 to 3, an
 the same sitting. What differs:
 
 1. First renew the company clasp login (it had expired on 2026-12-27) and `clasp pull` the live
-   project: the backup and the rollback. Which version is live is not certain (the plan's Rollout).
-2. `removeTrigger`, then `Plan.gs` and `Mover.gs` pushed or pasted, pulled again and compared with
-   main; if they differ, paste. Leave `RETENTION_DAYS` unset: the two files hold the retention code
-   too, and it stays off.
+   project into a folder of its own: the backup, and the only rollback, since which version is live
+   is not certain (the plan's Rollout). If clasp cannot log in, copy the editor's `Plan.gs` and
+   `Mover.gs` out instead, before any paste.
+2. `removeTrigger`, then `Plan.gs` and `Mover.gs` pushed or pasted, pulled again into another folder
+   and compared with main; if they differ, paste. Leave `RETENTION_DAYS` unset: the two files hold
+   the retention code too, and it stays off.
 3. `previewMoves`: a blank-partner subfolder still in My Drive has its target path, or its
-   `NO_PARTNER` line. Then `installTrigger`, and read the next run's log (`0 failure(s)`).
+   `NO_PARTNER` line. Then `installTrigger`, and read the next run's log (`0 failure(s)`). Keep the
+   backup until that log is good.
 
-Rollback: the pulled files pushed or pasted back, or `removeTrigger`. A photo already filed stays
-where it is.
+Rollback: the backup's two files pushed or pasted back, or `removeTrigger`. A photo already filed
+stays where it is.
 
 What the log says, per region: `move N, merge N (F file(s) in, K kept), waiting N, refused N,
 remove N, rescue N`, then the folders by name (club and date; never a file's name or contents).
@@ -1643,8 +1649,10 @@ directly in the region folder has none.
   run that files it logs the line, and so does a `previewMoves` before it.
 - **TIME_BUDGET**: the run stopped reading after about 2 minutes (half its budget), or stopped
   moving at 4.5; what it did not read is not touched, and the next run carries on (a move cut
-  short, its folder made and some files moved, is finished by the next run as a merge). A region
-  whose subfolders were not all listed by then waits whole (#276).
+  short, its folder made and some files moved, is finished by the next run as a merge). The one
+  exception is a blank-partner name (#276): if its club's partner became known, or stopped being
+  known, in between, the rest goes to the other place, so look in both the region folder and
+  `<Partner>/<YYYY-MM>/`. A region whose subfolders were not all listed by then waits whole (#276).
 - **REFUSED**: two or more folders of that name on the Shared Drive already (at its path). Move
   or merge it by hand (pick the right folder), or rename one of the two there. `REFUSED "<name>"
   to <Region>/<Partner>/<YYYY-MM>: 2 folders named "<Partner>" in the region folder` (or `named
@@ -1659,7 +1667,8 @@ directly in the region folder has none.
   folder (`folder not confirmed, its files stay in My Drive`: the next run merges into it if it
   exists, or moves again); the line names the region and the folder, the rest of the run goes
   on, the run ends in an error and Google sends the owner its failure summary. A move whose
-  folder exists but whose files did not all move is finished by the next run as a merge.
+  folder exists but whose files did not all move is finished by the next run as a merge (a
+  blank-partner name may go on at the other place: look in both, **TIME_BUDGET** above).
   A permission error means Ryan's role on the Shared Drive is below Content manager, or the
   advanced Drive service is not enabled (above). Before 2026-10-24 every move failed with
   `cannot use this operation on a shared drive item`: the folder move Drive does not support

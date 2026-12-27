@@ -74,6 +74,16 @@ phone restores probably does the same as Back; that was not tested.
   report after the move is the blank one, every other name still carries the old partner, and the
   photos are filed there; move them by hand.
 - A partner renamed in the sheet counts as two in the same way, until the old names leave the trash.
+- Leftovers of a blank-partner name can be filed at a second place, because its place depends on what
+  the club's other names say at that run. Nothing is lost. Three cases:
+  - a photo Jotform sent again stays in My Drive as `kept`; once the club's partner is known it goes
+    under `<Partner>/<YYYY-MM>/` too, and the photo is on the Shared Drive twice;
+  - the reverse: once the club's names have left the trash, a `kept` photo goes to the region folder too;
+  - a photo that failed to move goes to the other place on a later run, so one submission is in two
+    folders.
+
+  Clear a `kept` leftover of a blank-partner name soon (RUNBOOK "Photo mover", **merge**: trash its
+  files, then the folder), and after a failed move look in both places.
 
 ## Rollout (live; every step on Ryan's go)
 
@@ -82,16 +92,18 @@ Which version of `Plan.gs` and `Mover.gs` is live is not certain. The last recor
 also hold the retention code (#181-#191, #265). It stays off while `RETENTION_DAYS` is not set, so
 leave it unset. This update can be done in the same sitting as #183's January step.
 
-1. Renew the company clasp login (it had expired on 2026-12-27), then `clasp pull` the live project.
-   That copy is the backup and the rollback, and it shows which version is live.
+1. Renew the company clasp login (it had expired on 2026-12-27), then `clasp pull` the live project
+   into a folder of its own (never `drive-sync/`). That copy is the only rollback, and it shows which
+   version is live. Keep it until step 5's log is good. If clasp cannot log in, copy the editor's
+   `Plan.gs` and `Mover.gs` out into that folder first: that copy is then the backup.
 2. `removeTrigger`.
-3. Push main's `Plan.gs` and `Mover.gs`, or paste them whole. `clasp pull` again and compare with
-   main: a push can print that it worked and do nothing (2026-11-23, #225's Result). If they differ,
-   paste.
+3. Push main's `Plan.gs` and `Mover.gs`, or paste them whole. `clasp pull` again, into another
+   folder so that step 1's copy stays as it is, and compare with main: a push can print that it
+   worked and do nothing (2026-11-23, #225's Result). If they differ, paste.
 4. `previewMoves`, and read its log: `retention off (RETENTION_DAYS not set)`, no `CONFIG refused`,
    the moves as before. A blank-partner subfolder still in My Drive has its target path, or its
    `NO_PARTNER` line.
-5. `installTrigger`, then read the next run's log: `0 failure(s)`.
+5. `installTrigger`, then read the next run's log: `0 failure(s)`. Only then may step 1's copy go.
 6. A blank-partner folder filed before this update stays directly in the region folder (one is known,
    Asia, 2026-12-20): move it by hand into `<Partner>/<YYYY-MM>/`.
 7. The Result below, the status `done` with `done:`, and `make docs-index`.

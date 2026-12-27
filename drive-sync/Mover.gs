@@ -44,7 +44,9 @@
  * a folder of the subfolder's name in the region folder and moves the plan's files into it, one
  * by one, through the advanced Drive service (Drive.Files.create / Drive.Files.update with
  * supportsAllDrives); a merge moves them the same way into the folder already there. A move cut
- * short by a failure or the time budget is finished by a later run as a merge.
+ * short by a failure or the time budget is finished by a later run as a merge; a blank-partner name
+ * (#276, below) whose club's partner became known, or stopped being known, in between goes on at
+ * the other place instead.
  *
  * Where (#225, docs/plans/2026-11-19-photo-folders-partner-month.md): a subfolder named
  * `<Partner> | <Club Name> | <MM-DD-YYYY> | <Week>` goes in `<Partner>/<YYYY-MM>` under the region
