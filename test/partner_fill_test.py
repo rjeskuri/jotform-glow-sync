@@ -335,6 +335,28 @@ class PartnerFillFlow(FillShape, SameNameFixture, unittest.TestCase):
                          [("Partner One", ["Alpha Club", "Gamma Club", "Stars - Partner One"]),
                           ("Partner Two", ["Beta Club", "Stars - Partner Two"])])
 
+    def test_a_club_moved_to_another_partner_leaves_the_old_rule_and_joins_the_new_one(self):
+        # the sheet's rows of the club now name another partner; its Club picker entry stays as it is
+        qs, conds = self.filled()
+        stars_1, stars_2 = "Stars - Partner One", "Stars - Partner Two"
+        for club, old, new, want in (
+                ("Alpha Club", "Partner One", "Partner Two",
+                 [("Partner One", [stars_1]), ("Partner Two", ["Alpha Club", "Beta Club", stars_2])]),
+                ("Beta Club", "Partner Two", "Partner One",
+                 [("Partner One", ["Alpha Club", "Beta Club", stars_1]), ("Partner Two", [stars_2])]),
+                ("Beta Club", "Partner Two", "Partner Three",       # a partner the form had no rule for
+                 [("Partner One", ["Alpha Club", stars_1]), ("Partner Three", ["Beta Club"]),
+                  ("Partner Two", [stars_2])])):
+            with self.subTest(club=club, to=new):
+                del sync.WARNINGS[:]
+                sheet = {((new, c) if (p, c) == (old, club) else (p, c)): names
+                         for (p, c), names in self.ROSTER.items()}
+                fake = FakeForm(qs, conds)
+                self.ok(fake, roster=sheet)
+                self.assertEqual([(m, path) for m, path, _ in fake.writes], [("PUT", "/properties")])
+                self.assertEqual(self.fills(self.put(fake)), want)
+                self.assertEqual(sync.WARNINGS, [])
+
     # ---- q331 stays hidden
     def test_q331_stays_hidden_and_the_box_is_hidden_as_before(self):
         # a form whose box is still visible (no shared name): the fill, then the HIDE as today
