@@ -1,15 +1,13 @@
 ---
 title: A photo subfolder with a blank partner filed under the partner its club's other subfolders carry
 author: Claude (ticket #276)
-status: in-progress      # in the repo; the live mover is updated on Ryan's go
+status: done
 created: 2026-12-27
+done: 2026-12-27
 intent: GLOW staff via Ryan, 2026-12-16 - some club folders in the Africa attendance folder are not grouped under their partner
 ---
 
 # Plan: photo subfolders with a blank partner
-
-<!-- Kept beside ticket #276. When the live steps are done: the Result, the status and `done:`,
-     then `make docs-index`. -->
 
 The photo mover files a submission subfolder by its name, `<Partner> | <Club> | <MM-DD-YYYY> |
 <Week>` (#225, [plan](2026-11-19-photo-folders-partner-month.md)). When question 331 (Partner)
@@ -124,4 +122,24 @@ under its partner; until one arrives, only step 5's log.
 
 ## Result
 
-Not live yet.
+Done 2026-12-27, by Claude at Ryan's request ("can you update the live photo mover?"). The company
+clasp login had expired, so every step was done in the script editor, in Ryan's Chrome, signed in to
+the company account.
+
+- Step 1: each live file compared with git by SHA-256. `Plan.gs` and `Mover.gs` were exactly
+  `ca244e7`'s (2026-11-23), with no hand edit, and the manifest was main's. So `ca244e7` is the
+  rollback copy. `RETENTION_DAYS` was not set.
+- Step 2, 07:39 UTC: `removeTrigger: 1 trigger(s) deleted; the mover is stopped`.
+- Step 3: main's two files (`c13281d`) put in whole and saved. The page was loaded again and all
+  three files compared: equal to main.
+- Step 4, 07:41 UTC: `previewMoves` planned what the old code's last run (07:34 UTC) had done: Africa
+  3 merges and Latin America 1, all of photos already filed, and no move. `retention off
+  (RETENTION_DAYS not set)`, no `CONFIG refused`, no `NO_PARTNER`. No new permission was asked.
+- Step 5, 07:42 UTC: `installTrigger: moveSettledPhotos every 15 minutes`. The first run by itself,
+  07:48 UTC (28 s), did what the dry run had planned and ended with `0 failure(s)`.
+- No run was missed: the mover was off for three minutes, between two runs.
+- The retention code is complete in the live project since then, and off: #181-#191 were in `ca244e7`
+  already, #265 came with these two files. #183 switches it on.
+- Still open: step 6, the folder of 2026-12-20 (Asia), moved by hand. And the live proof: no
+  blank-partner subfolder was waiting, so the first one to arrive shows the rule at work.
+- Live: the photo mover's `Plan.gs` and `Mover.gs`, 2026-12-27 07:39-07:42 UTC, Ryan's go.
