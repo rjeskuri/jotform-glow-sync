@@ -111,8 +111,8 @@ Deployed 2026-12-04 on Ryan's go; counts only.
   yet: Overall Attendance by Month 51,068 over 481 reports, equal to SOQL under #270's rule.
 - That a later report of the two would count, and one of the four would not, was shown by SOQL on
   2026-11-30 with the cutoff moved back to 2026-06-01 as a stand-in: #270's filter counts the June
-  2026 reports of the two partners (16 in all) and not those of the other four (24 in all); #267's
-  filter counts none.
+  2026 reports of the two partners (Monthly Max 16 in all) and not those of the other four (24 in
+  all); #267's filter counts none.
 - D2 (`01ZRP000006jU9o2AE`) refreshed, 6/6 components idle. D1, D3 and D4 hold no figure that
   changed.
 - Read again 2026-12-27: the eight reports are as deployed, but for #274's later change to GLOW Club
