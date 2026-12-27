@@ -2375,9 +2375,15 @@ What the tool does and guards:
   dropdown refresh and a runner dry run (the sync restores the rosters,
   `~ restored roster …`, within its bands). One club that starts again
   without the undo: the partner sends "Enroll a NEW club" (its section shows
-  no club to change); the duplicate guard holds it as a re-enrollment with
-  its names on file, Ryan releases it from the Monday e-mail ("Working the
-  ReviewQueue") and `planClub_` reactivates the rows by name.
+  no club to change) and the club **reopens at once, with no hold**:
+  `planClub_` reactivates the rows of the girls named in the list, adds the
+  other names as new rows, and the next sync restores the roster. The
+  duplicate guard holds it only when another partner's club has the name
+  (`RosterOps.gs` `newClubHoldReasons_`: "this club is on file with no
+  active girl, and the club name is already used by …"; "Working the
+  ReviewQueue"). So a club closed for good, one merged into another for
+  example, must not be enrolled again under its old name: tell the partner.
+  (Corrected 2026-12-27: this said the guard holds every such club.)
 
 ## Roster rebuild and upload (offline path)
 
