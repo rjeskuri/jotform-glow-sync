@@ -3305,13 +3305,14 @@ run stops, no script written, naming the club and the fix, when no account carri
 the parent does not tell several apart, or when a lone account of the plain name cannot be placed: it
 has no parent, its parent is no partner of the map, or the club's own partner is missing from the map.
 
-- 2026-12-27 (#271): a deactivated club without an account of its own is skipped, not matched to a
-  namesake. When the only account of its name is under another partner of the map, the tool prints
-  one `skipped:` line (the club, its partner, the account id, that account's partner), leaves the
-  account out for this club and goes on; nothing needs fixing (such clubs are a known setup:
-  [plan](plans/2026-09-30-salesforce-clubs.md), "The held same-name clubs"). Before this a lone
-  account of the name was taken without a look at its parent, and the run of 2026-10-26 flagged two
-  active clubs of other partners as obsolete. Read the `skipped:` lines before the script runs.
+- 2026-12-27 (#271): a deactivated club without an account of its own is left alone, not matched to
+  a namesake. When the only account of its name is under another partner of the map, the tool prints
+  one line, `… has no Club account of its own: …` (the club, its partner, the account id, that
+  account's partner), takes no account for this club and goes on; nothing needs fixing (such clubs
+  are a known setup: [plan](plans/2026-09-30-salesforce-clubs.md), "The held same-name clubs").
+  Before this a lone account of the name was taken without a look at its parent, and the run of
+  2026-10-26 flagged two active clubs of other partners as obsolete. Read the tool's lines on such
+  clubs before the script runs.
 
 **The guard** (Ryan, 2026-10-23, option a): two NPSP workflow rules, `Preferred_Email__c` and
 `Preferred_Phone__c`, fire on any edit of a Contact whose Email or Phone is blank and fill it from
