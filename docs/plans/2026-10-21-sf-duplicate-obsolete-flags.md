@@ -1,8 +1,9 @@
 ---
 title: Duplicate and obsolete flags on Account and Contact, and Account duplicate rules that report only
 author: Claude (with Ryan's working answers of 2026-10-21)
-status: in-progress      # ticket #84; deployed 2026-10-22 on Ryan's go; step 8, the next day's batch check, pending
+status: done             # ticket #84; deployed 2026-10-22 on Ryan's go; step 8, the batch check, taken 2026-12-27 (Result)
 created: 2026-10-21
+done: 2026-12-27
 intent: none - the SOW item (p.9) and GLOW's questions on it, ticket #84
 ---
 
@@ -13,8 +14,8 @@ fields on Account and Contact and for one Matching Rule and one Duplicate Rule o
 Ryan, 2026-10-21: "move forward with this" - his working answers (on the ticket) hold until GLOW
 defines the terms, and GLOW can still change any of them (a change to the duplicate criteria
 means a new deploy of the rules; the obsolete criteria live in the docs and the batch only).
-Deployed 2026-10-22 12:33 UTC on Ryan's go (Result); step 8, the next day's batch check, is
-pending. The definitions are in the RUNBOOK ("Duplicate and obsolete records in Salesforce") and
+Deployed 2026-10-22 12:33 UTC on Ryan's go (Result); step 8, the next day's batch check, was
+taken on 2026-12-27. The definitions are in the RUNBOOK ("Duplicate and obsolete records in Salesforce") and
 in DECISIONS 2026-10-21, with the review's two design changes of 2026-10-21 (the obsolete Club
 exception for the three Salesforce-reporting partners; one Duplicate Rule per record type in
 place of a RecordTypeId matching item) and Ryan's two decisions of 2026-10-22 (the proof is a
@@ -204,7 +205,7 @@ Deactivate the two Account Duplicate Rules in the org, each rule by the same ste
 
 ## Result
 
-Deployed 2026-10-22 on Ryan's go; step 8 pending. In order, counts and ids only:
+Deployed 2026-10-22 on Ryan's go; step 8 taken on 2026-12-27 (below). In order, counts and ids only:
 
 - 2026-10-21, from 13:46 UTC: the fresh retrieve into `data/sf_dupflags_2026-10-21/before/`
   (step 1) and the build (step 2). The first check-only, `0AfRP000002hlP70AI`, failed:
@@ -253,5 +254,6 @@ Deployed 2026-10-22 on Ryan's go; step 8 pending. In order, counts and ids only:
 - Counts on 2026-10-22: 0 same-name-and-parent groups (`duplicate_account_groups`), 0 cross-type
   pairs, 0 Account DuplicateRecordSets - the same after a Club account was created by hand that
   day (ticket #66).
-- Step 8, the next day's batch check, is pending: due on or after 2026-10-23 (UTC), not yet run;
-  its counts are written here when it has.
+- Step 8, the next day's batch check, taken late, on 2026-12-27: 0 batches `Failed` with
+  `DUPLICATES_DETECTED` since the deploy (22 and 23 October: 58 Jotform batches `Success`, 8
+  `Failed` for other reasons).

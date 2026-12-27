@@ -1,8 +1,9 @@
 ---
 title: The session notes in Salesforce - Attendance_Batch__c.Session_Notes__c, mapped from each form's sessionNotes, and the audit that requires it
 author: Claude (ticket #106, with Ryan's answers of 2026-10-26)
-status: in-progress      # ticket #106; the field deployed and four forms mapped 2026-10-26, the switch on (Result); the proof (Rollout step 6) is PENDING: no batch has gone through a mapped form yet
+status: done             # ticket #106; the field deployed and four forms mapped 2026-10-26, the switch on; the proof (Rollout step 6) taken 2026-12-27 (Result)
 created: 2026-10-26
+done: 2026-12-27
 intent: Ryan, 2026-10-22 (epic #93, item 3) - decide "whether it should reach Salesforce (a field on Attendance_Batch__c + the integration mapping)"; 2026-10-26 - yes, and every Salesforce user may read it
 ---
 
@@ -136,4 +137,5 @@ created at 03:51 UTC on 2026-10-26, before the mappings. To do, read only, VPN o
   U.S: it is disabled"). Read back the same day with this branch (Rollout step 4).
 - 2026-10-26: `NOTES_MAPPING_WANTED = True` and the DISABLED form excused, in
   `tools/integration_status.py` (PR #149; offline tests and `make check` only).
-- The proof (Rollout step 6): pending.
+- The proof (Rollout step 6), 2026-12-27: of the 1,611 Jotform batches created since 2026-10-26
+  05:40 UTC, 363 carry a note (1,523 `Success`, 88 `Failed`; counts only, no note read).

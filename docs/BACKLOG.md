@@ -18,15 +18,6 @@ launch week, ordered by what unblocked the most; "Effort" is in consultant days,
 
 ## Launch follow-ups
 
-### 1a. Rotate the Jotform API key
-
-Status: blocked-on-ryan
-
-- **Rotate the Jotform API key** (it sat in a Claude settings file); put the new one in `.env` and the GitHub secret; create a read-only key for monitoring
-- Why: credential hygiene
-- Effort: 0.05
-- Who: needs Ryan
-
 ### 2. Confirm Salesforce received the test batch
 
 Status: blocked-on-ryan
@@ -233,14 +224,6 @@ Status: in-progress
 - 2026-10-09: `scripts/check_gs.js` pins the 8 Google services in use and fails on a 9th (38dbc13, `make check`); `oauthScopes` in `appsscript/appsscript.json` is still not pinned.
 - 2026-10-09: `scripts/check_gs.js` also fails on a scope-bearing global (`Session`), an advanced service enabled in `appsscript.json` or an `oauthScopes` list there (1814a53): services, advanced services and scopes are all checked offline now. Still open: the explicit `oauthScopes` list in the manifest - pinning it means teaching `check_gs.js` that list, which today it refuses as a scope change.
 
-### 38. Google Form: a REQUIRED region picker
-
-Status: blocked-on-ryan
-
-- **Google Form: a REQUIRED region picker** (Africa / Asia / Latin America / U.S) on the New Club branch instead of the optional free-text "Country where this club meets"; `handleNewClub_` uses it for new partners (the Partners tab still wins where it has a value) so a new partner's clubs reach an attendance form without waiting on staff — 7 of the 8 launch-week clubs arrived region-less and sat on no form until Ryan set the regions on 2026-09-02
-- **built 2026-09-02** (`docs/plans/2026-09-02-region-picker.md`)
-- remaining: Ryan's `clasp push` + GLOW → Google Forms → "Replace the Country question with the Region picker (one-time)"
-
 ### 39. Guard the rebuild after launch
 
 Status: open
@@ -396,12 +379,7 @@ Status: open
 - **Gold versus retention** (Jotform's upload space). Silver caps uploaded files at 10 GiB in all - the group photos, about 1.9 MB each; 1.25 GiB = 12.5 % on 2026-10-06. At the current pace (about 950 submissions and 1.8 GB a month) the account passes 50 % around mid-December 2026, 80 % around February 2027 and the cap around mid-March 2027; at September's pace 50 % in mid-February 2027 and the cap around August 2027 - arithmetic, not a fact. At about 50 % (the `storage:` line of `form_status.py` reads `warn`) Ryan decides: **Gold** (100 GiB and 10,000 submissions a month; the API's plan record says $594 a year at the nonprofit rate against Silver's $234, the pricing page $99 a month billed yearly - read the bill Jotform would actually charge on the day) or a **retention policy** (deleting and purging old submissions in Jotform, which also starves `tools/backfill_resolve.py` and the question-18 comparison for the purged period: the CEO's decision, with Drive holding the photos from the integration's start).
 - Open: whether GLOW's bill is already at the nonprofit rate (billing was not read; Jotform's nonprofit pricing page, approval in 2-3 days). From 80 % `auto_sync.py` raises an ATTENTION every morning naming the limit. Never switch on Auto Delete Submissions before this is decided ([plan](plans/2026-10-06-photos-to-drive.md), RUNBOOK "Photos" step 7)
 - 2026-10-30: Drive no longer keeps the photos "from the integration's start": once the photo mover's retention is live, each photo on the company Shared Drive goes to its trash 90 days after it arrives (DECISIONS 2026-10-30, [plan](plans/2026-10-30-photo-retention.md)). So a Jotform retention policy (the proposed ticket #177) that purges submissions older than that would leave no copy anywhere of those photos.
-
-### 69. The 677 photos taken before the Drive integration
-
-Status: open
-
-- **The 677 photos taken before the Drive integration** (every submission up to 2026-10-06) stay in Jotform, behind its login. Leave them (recommended), or export them by hand into the same Drive folders: about half a day of clicking and a second copy of minors' photos to govern. Only if staff ask; Ryan decides ([plan](plans/2026-10-06-photos-to-drive.md))
+- 2026-12-27: 6.38 of 10 GiB (63.7 %), against 3.01 on 1 November and 5.07 on 1 December (the runner's `storage:` line). At that pace 80 % comes in late January and the cap around the end of February 2027 - earlier than above - and later by as long as the clubs pause. The decision (ticket #177) is on hold since 2026-11-13, with no new date.
 
 ### 70. Watch: the Google Drive token can lapse silently
 
@@ -499,6 +477,30 @@ Status: open
 - `appsscript/FormHandlers.gs` (about 1,350 lines) holds the Club Roster Form and problem-report handlers, FormLog, the missed-responses menu and the Monday e-mail. If it keeps growing, split it along the FormLog and digest seams; the pure parts stay testable through `test/load_gs.js`. An Apps Script push, no new service
 
 ## Done
+
+### 1a. Rotate the Jotform API key
+
+Status: done 2026-09-01
+
+- **Rotate the Jotform API key** (it sat in a Claude settings file); put the new one in `.env` and the GitHub secret; create a read-only key for monitoring
+- Why: credential hygiene
+- Effort: 0.05
+- **Done 2026-09-01**: the leaked key was rotated (DECISIONS 2026-09-01). A read-only key for monitoring is not recorded as made
+
+### 38. Google Form: a REQUIRED region picker
+
+Status: done 2026-09-03
+
+- **Google Form: a REQUIRED region picker** (Africa / Asia / Latin America / U.S) on the New Club branch instead of the optional free-text "Country where this club meets"; `handleNewClub_` uses it for new partners (the Partners tab still wins where it has a value) so a new partner's clubs reach an attendance form without waiting on staff — 7 of the 8 launch-week clubs arrived region-less and sat on no form until Ryan set the regions on 2026-09-02
+- **built 2026-09-02** (`docs/plans/2026-09-02-region-picker.md`)
+- **Done 2026-09-03**: pushed, and the one-time menu run is in the Audit tab (`migrateCountryToRegion`)
+
+### 69. The 677 photos taken before the Drive integration
+
+Status: done 2026-12-16
+
+- **The 677 photos taken before the Drive integration** (every submission up to 2026-10-06) stay in Jotform, behind its login. Leave them (recommended), or export them by hand into the same Drive folders: about half a day of clicking and a second copy of minors' photos to govern. Only if staff ask; Ryan decides ([plan](plans/2026-10-06-photos-to-drive.md))
+- **Done 2026-12-16**: staff asked and Ryan decided to copy them; 1,131 photos of September and October went into the partner folders on the Shared Drive. The originals stay in Jotform, so this freed no space there (item 68)
 
 ### 1. Disable the five defunct Jotforms
 
