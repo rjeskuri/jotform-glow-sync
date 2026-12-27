@@ -4505,6 +4505,10 @@ Rollback of #270 ([plan](plans/2026-12-04-sf-two-us-partners.md#rollback); DECIS
   neither before #270; the six totals reports keep both, which are #267's.
 - GLOW Club Each Week (`00ORP000005ufOz2AI`) only from a fresh retrieve: #274 changed its week
   columns on 2026-12-07, and #270's `before/` would undo that too.
+- Each report is deployed by name with `-m`, never the whole folder: #270's `before/` also holds
+  D1-D5, the Jotform Attendance dashboard and the 18 other reports, which a whole-folder deploy
+  would put back too, unseen by the reports' `after/` compare, and #274 changed D1's weekly table
+  (`01ZRP000006iWqL2AU`) too.
 - The copies in Decommissioned (tagged `#270`) are the record of what the reports were, not the
   restore.
 - Never from an older build or retrieve. Nothing is deleted.

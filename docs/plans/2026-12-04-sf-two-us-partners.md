@@ -29,9 +29,8 @@ the rollout, from the ticket's record.
   about module and Number of training sessions led (D4); Local and Regional Summits By Month 2 and
   Summit Types Completed (D2). Ids and filter logic: the Result's table.
 - **The two, 2026** (2026-11-30, counts only): Angelo Patri filed one Monthly Report a month for
-  January-July, September and October, Holbrook for January-March and May-October. September and
-  October add 0 and 20 (Angelo Patri) and 5 and 9 (Holbrook). None of the six partners had a report
-  dated 2026-11-01 or later, on 2026-11-30 or on 2026-12-04.
+  January-July, September and October, Holbrook for January-March and May-October. None of the six
+  partners had a report dated 2026-11-01 or later, on 2026-11-30 or on 2026-12-04.
 - **The Jotform side does not change:** neither has an attendance batch since 2026-09-01 (the U.S
   form was disabled on 2026-10-06).
 - **Before #270** the six totals reports had #267's filter over all six partners, and the two
@@ -88,6 +87,10 @@ DECISIONS 2026-10-16, each write on Ryan's go after a check-only, VPN off.
   neither before #270; the six totals reports keep both, which are #267's.
 - GLOW Club Each Week (`00ORP000005ufOz2AI`) only from a fresh retrieve: #274 changed its week
   columns on 2026-12-07 (deploy `0Afj20000008qXhCAI`), and #270's `before/` would undo that too.
+- Each report is deployed by name with `-m`, never the whole folder: #270's `before/` also holds
+  D1-D5, the Jotform Attendance dashboard and the 18 other reports, which a whole-folder deploy
+  would put back too, unseen by the reports' `after/` compare, and #274 changed D1's weekly table
+  (`01ZRP000006iWqL2AU`) too.
 - The copies in Decommissioned (tagged `#270`) are the record of what the reports were, not the
   restore.
 - Never from an older build or retrieve. Nothing is deleted.
@@ -107,13 +110,16 @@ Deployed 2026-12-04 on Ryan's go; counts only.
 - The six totals reports read as they did under #267, as no U.S report is dated 2026-11-01 or later
   yet: Overall Attendance by Month 51,068 over 481 reports, equal to SOQL under #270's rule.
 - That a later report of the two would count, and one of the four would not, was shown by SOQL on
-  2026-11-30 with the cutoff moved back to 2026-06-01 as a stand-in. Of the six partners' June 2026
-  reports, #270's filter counts Angelo Patri (13) and Holbrook (3), and not HOLA (24) or the other
-  three (0 each); #267's filter counts none.
+  2026-11-30 with the cutoff moved back to 2026-06-01 as a stand-in: #270's filter counts the June
+  2026 reports of the two partners (16 in all) and not those of the other four (24 in all); #267's
+  filter counts none.
 - D2 (`01ZRP000006jU9o2AE`) refreshed, 6/6 components idle. D1, D3 and D4 hold no figure that
   changed.
 - Read again 2026-12-27: the eight reports are as deployed, but for #274's later change to GLOW Club
   Each Week (Rollback, above).
+- First effect seen 2026-12-27: Overall Attendance by Month shows 5,731 for November 2026, equal to
+  SOQL by #270's rule, with Angelo Patri's November report counted; the full year on the report
+  that day was 56,791, equal to the same SOQL month by month.
 
 The eight reports (source → copy in Decommissioned) and the filter logic deployed by #270:
 
