@@ -229,7 +229,10 @@ reads modules.
   unchanged form can read "nothing to do". Otherwise it replaces the whole set:
   a condition added to a form by hand makes the rules differ, and the next
   apply wipes it.
-  `auto_sync.py` decides "changed" from CREATE/UPDATE/DELETE.
+  `auto_sync.py` decides "changed" from the CREATE, UPDATE, DELETE and REQUIRED
+  lines: a plan with only `REPLACE conditions` is a write to the sync, but no
+  change to `auto_sync.py` (RUNBOOK "Automatic sync" names the rules-only
+  rewrites it applies all the same).
 - Reactivating a girl leaves no timestamp in the Roster row (only
   `added_date`/`removed_date` exist); the Audit tab is the change record.
 - A Club Roster Form response never reactivates a girl whose `removed_date`

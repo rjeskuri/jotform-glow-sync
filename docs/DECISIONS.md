@@ -1070,6 +1070,17 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
   - The filters match by account name. The eight reports no longer name the two, so a renamed Angelo Patri or Holbrook account keeps counting there; it would start to count on the 14 reports that still name all six (13 on D1-D5 and item 19). A renamed account of one of the four would count on those 14 in every month, and on the eight from November 2026 too.
   - A rollback goes in reverse: #270 first, then #267, then #209 (RUNBOOK "Monthly Report dashboards in Salesforce", Rollback of #270).
 
+### 2026-12-07 — D1's weekly table shows week totals, and a week total adds all seven entries (#274)
+
+- Since #274 the week columns of GLOW Club Each Week (item 4, `00ORP000005ufOz2AI`) and of D1's table are the week totals, `Week_1_Total__c` to `Week_5_Total__c`, in place of each week's first entry, `Week_1__c` to `Week_5__c`. The interactive dashboard's weekly tile reads the same totals (deploy `0Afj20000008qXhCAI`, 2026-12-07, on Ryan's go; [plan](plans/2026-12-07-sf-weekly-totals.md); RUNBOOK "Monthly Report dashboards in Salesforce").
+- A week total now adds all seven entries the Monthly Report form collects for a week, (i) to (vii); until #274 it left out (vi) and (vii).
+- Not changed: `Monthly_Total__c` (Monthly Max) and the old field `Week_Max__c`. Monthly Max is the largest week total, not a sum of the weeks: a sum would count a girl once for every week she came.
+- **Why:** GLOW's review (November 6 and December 4) said that Monthly Max on D1 did not fit the weeks beside it. The columns showed one entry a week, while Monthly Max adds a week's entries first, so it could be larger than every week in its row. The sum of a week's entries is the right figure for the week: they look like separate clubs' sessions (one partner with 99 active girls in the Roster has week totals near 100).
+- **Rejected:** a separate dashboard with the previous way of counting (Ryan, 2026-12-07: fix the existing reports; two dashboards would show two sets of numbers for one measure).
+- **Consequences:**
+  - Every report that sums Monthly Max moved up: 2026 from 51,800 to 52,694, 2025 from 65,378 to 66,352. A figure noted before 2026-12-07 can be lower than the same query today.
+  - #274's rollback stands on its own: on GLOW Club Each Week it changed the columns, and #209, #267 and #270 changed the filters. Only when all four are undone there, the order is #274 first, then #270, then #267, then #209. The report and D1's table go back together, in one deploy (RUNBOOK "Monthly Report dashboards in Salesforce", Rollback of #274).
+
 ### 2026-12-27 — A photo subfolder with a blank partner is filed under the partner its club's other subfolders carry (#276)
 
 - When question 331 (Partner) arrives blank, the photo mover takes the partner from the names of the club's other submission subfolders in that region, live and in My Drive's trash, when they all carry the same one. None known, or two: directly in the region folder, with a `NO_PARTNER` line in the log.
