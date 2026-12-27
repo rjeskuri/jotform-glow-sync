@@ -1090,4 +1090,4 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
 - **Consequences:**
   - No new scope and no new Drive call: every run already listed those names.
   - The mover knows only the last 30 days (the trash). A club with no other report in that time, or with two partners in it, is `NO_PARTNER`: its folder is moved by hand.
-  - The live mover changes on Ryan's go (the plan's Rollout).
+  - The live mover changes on Ryan's go (the plan's Rollout): done 2026-12-27 (its Result).

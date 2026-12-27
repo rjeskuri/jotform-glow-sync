@@ -1423,7 +1423,7 @@ days, and after that Google deletes it.
 ## Photo mover
 
 - **When:** setting it up (once, before #63 points the forms' Drive integrations at its source folders), the template's test upload after #63, a `NO_PARTNER`, `REFUSED`, `MOVE_FAILED`, `MERGE_FAILED`, `REMOVE_FAILED` or `RESCUE_FAILED` in the log, restoring a removed subfolder, or stopping it.
-- **Status:** built offline 2026-10-21 (ticket #89); set up and its trigger installed 2026-10-23 ([plan](plans/2026-10-21-drive-photo-mover.md#result)); every real move then failed (Drive does not move a folder from My Drive into a Shared Drive), fixed in the repo 2026-10-24 (#132: the files move one by one into a folder made there) and pasted live by Ryan 2026-10-25; #144 (the emptied subfolders removed to the trash, and the rescue) built offline 2026-10-30, waiting for Ryan to confirm its rule and paste it, "Updating the live project (#144)" below.
+- **Status:** live, every 15 minutes, since 2026-10-23 ([plan](plans/2026-10-21-drive-photo-mover.md#result)). Since 2026-12-27 the live project holds main's `Plan.gs` and `Mover.gs`: the files moved one by one (#132, live 2026-10-25), the emptied subfolders removed and the rescue (#144, live 2026-10-30), the partner and month folders (#225, live 2026-11-23), and the partner found for a blank-partner name (#276). The retention code (#183) is in it too, off while `RETENTION_DAYS` is not set.
 - **Dry run:** `previewMoves` in the standalone project's editor (as Ryan's company account): the log lists what would move, be removed (`would remove N`) and be rescued from the trash (`would rescue N`), by counts and folder names; nothing changes.
 - **Apply:** Ryan's go, after the template's integration (#63, "Photos" steps 1-2) and its test upload, before any regional form's: `moveSettledPhotos` by hand once, then `installTrigger` (every 15 minutes). Pushing the code: `drive-sync/README.md`, step 4 (Node 18, clasp 2.4.2; or paste by hand, below).
 - **Verify:** the execution's log (`done: N folder(s) moved (N file(s)), N file(s) merged, …; N emptied folder(s) removed (to the trash); 0 failure(s)`); a folder of the subfolder's name is in the region's folder on the Shared Drive with its photos; the emptied subfolder stays in `Attendance photos - <Region>` until a later run removes it (`remove "<name>"`; then it is in My Drive's trash), and that folder itself stays.
@@ -1441,7 +1441,7 @@ a subfolder named `<Partner> | <Club Name> | <MM-DD-YYYY> | <Week>` (the week bl
 for a special event) goes in `<Region>/<Partner>/<YYYY-MM>/`, the month from its session date;
 the mover finds the partner and month folders by name (one in the trash does not count) and
 makes them when missing. A blank partner (`| <Club Name> | <MM-DD-YYYY> | <Week>`: question 331
-arrived blank; #276, in the repo since 2026-12-27, live once pasted,
+arrived blank; #276, live since 2026-12-27,
 [plan](plans/2026-12-27-photo-blank-partner.md)) is taken from the names of the club's other
 submission subfolders in that region, live or in My Drive's trash (30 days), when they all carry
 the same one. None known, or two: directly in the region folder, with a `NO_PARTNER` line in the
@@ -1552,7 +1552,9 @@ from the region folders down, and a big Shared Drive takes several runs to read.
 on from where the last one stopped: the progress is in the Script Properties
 `RETENTION_STATE_PREVIEW_*` (`previewMoves`) and `RETENTION_STATE_APPLY_*` (`moveSettledPhotos`),
 kept apart, and is not to be edited. Only the run that completes the read plans, logs `would
-trash` and, on the real run, trashes. Nothing is planned or trashed from a partial read.
+trash` and, on the real run, trashes. Nothing is planned or trashed from a partial read. The live
+project already holds this code, off (#276's update, 2026-12-27, below): step 2 is needed only if
+main's two files have changed since.
 
 1. Ryan: `removeTrigger` (`removeTrigger: 1 trigger(s) deleted; the mover is stopped`).
 2. Claude, on Ryan's go: `clasp pull` of the live project first, into a folder of its own (never
@@ -1601,23 +1603,21 @@ Rollback: delete `RETENTION_DAYS` (retention is off from the next run; the `RETE
 values are then unused and may be deleted); the code: the previous `Plan.gs` and `Mover.gs`,
 pushed or pasted back.
 
-**Updating the live project (#276)** (Ryan, on his go; the
-[plan](plans/2026-12-27-photo-blank-partner.md), Rollout). A blank partner is then taken from the
-club's other subfolders. The steps are the retention update's, above, 1 to 3, and it can be done in
-the same sitting. What differs:
+**Updating the live project (#276)** (done 2026-12-27, by Claude at Ryan's request; the
+[plan](plans/2026-12-27-photo-blank-partner.md), Result). The company clasp login had expired, so it
+was done in the script editor, in Ryan's Chrome, signed in to the company account. The next update
+can go the same way:
 
-1. First renew the company clasp login (it had expired on 2026-12-27) and `clasp pull` the live
-   project into a folder of its own: the backup, and the only rollback, since which version is live
-   is not certain (the plan's Rollout). If clasp cannot log in, copy the editor's `Plan.gs` and
-   `Mover.gs` out instead, before any paste.
-2. `removeTrigger`, then `Plan.gs` and `Mover.gs` pushed or pasted, pulled again into another folder
-   and compared with main; if they differ, paste. Leave `RETENTION_DAYS` unset: the two files hold
-   the retention code too, and it stays off.
-3. `previewMoves`: a blank-partner subfolder still in My Drive has its target path, or its
-   `NO_PARTNER` line. Then `installTrigger`, and read the next run's log (`0 failure(s)`). Keep the
-   backup until that log is good.
+1. Compare each file in the editor with the commits of `drive-sync/`, whole and by SHA-256: that
+   says which version is live, and that commit is the backup (it was `ca244e7`, both files). If no
+   commit matches, copy the editor's files out first: that copy is the backup.
+2. `removeTrigger`. Replace `Plan.gs` and `Mover.gs` with main's, the whole file each, and save. Load
+   the page again and compare with main. Leave `RETENTION_DAYS` unset.
+3. `previewMoves`: `retention off (RETENTION_DAYS not set)`, no `CONFIG refused`, the moves as before.
+   A blank-partner subfolder still in My Drive has its target path, or its `NO_PARTNER` line. Then
+   `installTrigger`, and read the next run's log (`0 failure(s)`).
 
-Rollback: the backup's two files pushed or pasted back, or `removeTrigger`. A photo already filed
+Rollback: `ca244e7`'s two files put back the same way, or `removeTrigger`. A photo already filed
 stays where it is.
 
 What the log says, per region: `move N, merge N (F file(s) in, K kept), waiting N, refused N,
@@ -3362,8 +3362,9 @@ has no parent, its parent is no partner of the map, or the club's own partner is
   account's partner), takes no account for this club and goes on; nothing needs fixing (such clubs
   are a known setup: [plan](plans/2026-09-30-salesforce-clubs.md), "The held same-name clubs").
   Before this a lone account of the name was taken without a look at its parent, and the run of
-  2026-10-26 flagged two active clubs of other partners as obsolete. Read the tool's lines on such
-  clubs before the script runs.
+  2026-10-26 flagged two active clubs of other partners as obsolete (both flags taken off by hand on
+  2026-12-27, on Ryan's go; both clubs are back on the not-submitted lists). Read the tool's lines on
+  such clubs before the script runs.
 
 **The guard** (Ryan, 2026-10-23, option a): two NPSP workflow rules, `Preferred_Email__c` and
 `Preferred_Phone__c`, fire on any edit of a Contact whose Email or Phone is blank and fill it from
