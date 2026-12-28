@@ -2336,7 +2336,7 @@ is one monthly batch on the partner account, never per club (2026-10-19,
 ## Deactivating a club
 
 - **When:** a club whose girls stopped coming; a whole region's clubs, after its form is disabled; a row on the request sheet (the Google Sheet "Club deactivation requests", in Ryan's company Drive), which is a request, not a go.
-- **Status:** built 2026-10-07 ([plan](plans/2026-10-06-clubs-off-jotform.md), C).
+- **Status:** built 2026-10-07 ([plan](plans/2026-10-06-clubs-off-jotform.md), C). The six clubs retired on 2026-12-21 were flagged in Salesforce on 2026-12-27.
 - **Dry run:** `tools/deactivate_clubs.py --partner … --check-only`, then without `--apply`.
 - **Apply:** `--reason … --apply`, Ryan's go; then the dropdown refresh (hourly, or the menu **Update form dropdowns from the Roster** for at once), and the club's Salesforce Account flagged `Obsolete_Record__c` (one record, Ryan's go) so the not-submitted lists leave it out ("Duplicate and obsolete records in Salesforce").
 - **Verify:** the template's sync dry run plans `~ retired roster …` from the day after.
@@ -3402,7 +3402,7 @@ record through the write connector.
 ## Attendance totals and partner-reported counts
 
 - **When:** reading an attendance total; the monthly `check`; the three partners' monthly copy, about the 12th of each month.
-- **Status:** the field and the processor change deployed 2026-10-07 03:22 UTC (Ryan's quick deploy `0AfRP000002gKqn0AE` of validation `0AfRP000002gKnZ0AU`), the one-off back-fill and the dashboard's totals done the same day; since 2026-10-15 ~09:05 UTC (Ryan's go, deploy `0AfRP000002h9dB0AQ`) the total counts Jotform plus the three partners below and nothing else ([Result](plans/2026-10-15-attendance-total-three-partners.md#result)); decided 2026-10-19 (BACKLOG 72, ticket #60): the three partners' figure is their Monthly Report's Monthly Max, copied monthly by `tools/sf_partner_monthly.py`; September 2026 copied on Ryan's go 2026-10-20 07:33-07:38 UTC: three `Partner report` batches dated 2026-09-30, 110 + 320 + 315 = 745, read back equal to the three Monthly Reports ([Result](plans/2026-10-19-partner-monthly-max.md#result)); decided 2026-10-19 (ticket #59): the dashboard's measure is girls who attended, Jotform girls plus the three partners' Monthly Max - deployed on Ryan's go 2026-10-21 04:59-05:10 UTC, the reports first (checked against SOQL), then the dashboard, read back; tiles 3,633 last month and 2,944 this month at the 05:10 UTC refresh ([Result](plans/2026-10-20-girls-attended-tiles.md#result)).
+- **Status:** the field and the processor change deployed 2026-10-07 03:22 UTC (Ryan's quick deploy `0AfRP000002gKqn0AE` of validation `0AfRP000002gKnZ0AU`), the one-off back-fill and the dashboard's totals done the same day; since 2026-10-15 ~09:05 UTC (Ryan's go, deploy `0AfRP000002h9dB0AQ`) the total counts Jotform plus the three partners below and nothing else ([Result](plans/2026-10-15-attendance-total-three-partners.md#result)); decided 2026-10-19 (BACKLOG 72, ticket #60): the three partners' figure is their Monthly Report's Monthly Max, copied monthly by `tools/sf_partner_monthly.py`; September 2026 copied on Ryan's go 2026-10-20 07:33-07:38 UTC: three `Partner report` batches dated 2026-09-30, 110 + 320 + 315 = 745, read back equal to the three Monthly Reports ([Result](plans/2026-10-19-partner-monthly-max.md#result)); decided 2026-10-19 (ticket #59): the dashboard's measure is girls who attended, Jotform girls plus the three partners' Monthly Max - deployed on Ryan's go 2026-10-21 04:59-05:10 UTC, the reports first (checked against SOQL), then the dashboard, read back; tiles 3,633 last month and 2,944 this month at the 05:10 UTC refresh ([Result](plans/2026-10-20-girls-attended-tiles.md#result)). The monthly copy, on Ryan's go 2026-12-27: October inserted for the three, September corrected for two (their reports had changed since), November inserted for one; November's other two wait for the partners (Read the figure first, below).
 - **Verify:** the Signals, below.
 - **Rollback:** of a monthly copy, from `data/sf_partner_monthly/ledger.csv` (each batch's last row is its state): delete an inserted batch by its `batch_id`, set an updated one's `Girls_Present__c` back to the row's `old` count - one record per call, VPN off, Ryan's go ([plan](plans/2026-10-19-partner-monthly-max.md#rollback)). Of #59's tiles: "Attendance dashboard in Salesforce", Rollback. Of the 2026-10-15 rule, redeploy only the three components it changed from `data/sf_totals2_2026-10-15/before/`, after a fresh retrieve of them equals `after/` ("Attendance dashboard in Salesforce", Rollback); of the field and the processor's 03:22 UTC change (2026-10-16): never redeploy `data/sf_totals_2026-10/before/` - it would also undo the processor's name cleaning (2026-10-07 04:38 UTC); retrieve what is live and undo only that change in the copy (DECISIONS 2026-10-16). The name cleaning's own rollback ([plan](plans/2026-10-07-processor-name-spacing.md), Result): a fresh retrieve of the two classes and the trigger must equal `data/sf_processor_2026-10-07/after`, ignoring a missing final newline (Salesforce stores the test class without it; any other difference: stop and build from the retrieve); then redeploy the two classes of `data/sf_totals_2026-10/deployed/`. The fields can stay.
 
@@ -3462,6 +3462,26 @@ The value lives in two places, and both are fixed:
   dropdown keeps its answer; harmless, since what reads the module goes by the dropdown the year
   names), and **the edit did not re-send the submission to Salesforce** (no new batch for the
   club and date 20 minutes later), so no duplicate batch to deal with.
+
+**A session date typed day first** (4 October entered as 10 April). Find them: batches created since
+1 September whose `Attendance_Date__c` lies before the season, or whose `Submission_Delay_Days__c` is
+below -1 (dated after the report was sent). A swap between two past dates of the season (10 November
+for 11 October) shows only as a break in the club's sequence of `Module_Week__c`; none was found on
+2026-12-27. `BATCH-000812` and `BATCH-000813` (29 August) fit their club's weeks and stay. Exchange
+day and month only when the new date fits the club's sequence of weeks, lies on or before the day the
+report was sent, and is free for that club; else ask the club. Done on Ryan's go for one session on
+2026-11-18 (`BATCH-000500`, #216) and for six, 92 rows, on 2026-12-27; `BATCH-002871` waits for its
+club.
+- **Salesforce:** the batch and every `Attendance__c` row under it carry the date, so both change in
+  one anonymous-Apex transaction that checks the old dates and the row counts first, rehearsed with
+  `Database.rollback`, then run (`data/sf_dates_2026-12-27/`, with every id and old date). The week,
+  month and delay fields are formulas and follow. Refresh the attendance dashboard after.
+- **The photo folder** on the Shared Drive has the same wrong date in its name and month: move it to
+  the right month under the right name.
+- **Jotform keeps the typed date**, so a later back-fill over those days holds the session
+  `date_before_september` (or `date_after_submission`): answer `skip` when Salesforce has it, or
+  `date` with the right day, never `accept`. Unanswered, it also holds the club's later sessions
+  (`earlier_session_held`).
 
 **The measure** (Ryan's decisions of 2026-10-19, ticket #59,
 [plan](plans/2026-10-20-girls-attended-tiles.md); it replaces the two measures of 2026-10-15,
@@ -3523,7 +3543,18 @@ python3 tools/sf_partner_monthly.py --month 2026-09 --apply --vpn-off           
 ```
 
 - The dry run reads Salesforce too, so it needs `--vpn-off`; it prints each partner's plan by name
-  and count (no record ids) and writes nothing. The current month or a later one is refused.
+  and count (no record ids) and writes nothing. It lists all three whatever `--limit` says; only
+  `--apply` stops at the limit. The current month or a later one is refused.
+- **Read the figure first.** The tool copies the Monthly Max as it stands, from a report not yet
+  approved too. Monthly Max is the highest week total, and a week total adds up its sessions, so a
+  group that met three times in one week counts three times. Compare it with the month before and
+  with the partner's number of girls.
+- **November 2026: no further `--apply`, with or without `--limit`,** until Tumaini La Maisha and
+  Ng'aa Maskani have confirmed their figures (held 2026-12-27). `--limit` counts writes and passes
+  over what is already in, so `--limit 1` would now write one of the two, and the tool cannot leave a
+  partner out.
+- **Look back each month:** dry-run the one or two months before too (`--month`). An `update` line
+  (`old -> new`) means the report changed after its copy, as September's did.
 - Per partner, in the order above: no batch yet → insert; a `Success` `Partner report` batch on
   the partner account and day with the same count → skipped; with another count → an update of
   `Girls_Present__c` alone (old → new; a PATCH runs none of the processor). A `Failed` one does not
@@ -3581,8 +3612,10 @@ each write: [plan](plans/2026-10-06-attendance-totals.md#from-the-runbook-moved-
   'Ng\'aa Maskani')` (SOQL escapes the apostrophe with a backslash) → three `Success` rows, one
   per partner, whose sum equals `SELECT
   SUM(Monthly_Total__c) FROM DHIS2__c` over the three partners' reports for the month (September
-  2026: 110 + 320 + 315 = 745, read 2026-10-19); a second dry run says every partner unchanged,
-  skipped. A refused partner is a Monthly Report to fix or chase (most often: not filed yet).
+  2026: 110 + 320 + 315 = 745, read 2026-10-19, and 110 + 318 + 313 = 741 since the correction of
+  2026-12-27; November has one row until two partners answer); a second dry run says every partner
+  unchanged, skipped. A refused partner is a Monthly Report to fix or chase (most often: not filed
+  yet).
 - Blank submissions: `SELECT COUNT(Id) FROM Attendance_Batch__c WHERE Status_Message__c = 'No
   participants submitted'` grows only with real blanks; each is a club to ask, not a day blocked.
 - Club accounts without a parent: still exactly the two pilot accounts ("Club accounts in
@@ -5000,7 +5033,8 @@ a wrong choice there: two of October and November 2026 said 2027, and every dash
 until 2026-12-27 (`Year__c` set to 2026 on Ryan's go, one record each, read back). To find the next
 one, in mid-January above all, when December's reports are in: `SELECT Id,
 Account__r.Name, Month__c, Year__c FROM DHIS2__c WHERE Period__c > TODAY OR Period__c = null`
-(expected: the six). Rollback: only once no report filters on
+(expected: three, all with a Monthly Max of 0; the other three of the six got `Year__c` 2025 on
+2026-12-27, on Ryan's go, no other report existing for their months). Rollback: only once no report filters on
 `Period__c` (the dashboard tickets will), a destructive change of the field and the report
 type's column, each from a fresh retrieve (DECISIONS 2026-10-16). Plan, rollout and Result: [plan](plans/2026-10-24-dhis2-period-date.md).
 
@@ -5223,6 +5257,14 @@ Partner Manager values changed by #196, Ryan 2026-11-02):
   `DHIS2__c$Month__c` with 12 `equals` options, January to December, mapped on every component.
   Until #196 the dashboard had no Month filter. The dashboard has no Partner filter: the partner
   is one of the reports' groupings.
+- **When a partner gets another manager, change two fields on its account**: the owner and
+  `Assigned_Partner_Manager__c`. The owner alone leaves the partner under the old name on all five
+  Monthly Report dashboards, and the portal's code (`ExpensesClass`, `ProgramController`) keeps
+  assigning its new expense and program-income approvals to the old manager. Approvals already open
+  stay where they are, and the clubs need nothing. Seven partners had only the owner changed until
+  2026-12-27 (old values: `data/sf_fixes_2026-12-27/before_values.csv`). Of the 90 with a manager,
+  five still differ: two archived (Art of a Child, The Grail Youth Group) and three without a club on
+  Jotform (Central High School, Leaders Are Legends, Kheir Wa Baraka), not looked into.
 - The Partner Manager filter got 7 values from #75 (2026-10-26), within Salesforce's 50 per
   filter. Since #196 it has 6: the former PO's value (user `005RP000001RERJYA4`) is off it, as
   neither of that user's two partners has a Monthly Report in 2026 (both last reported in 2025).
@@ -6128,7 +6170,7 @@ How to read its report, its flags and its refusals: [plan](plans/2026-09-30-back
 ## Back-fill of attendance into Salesforce
 
 - **When:** Jotform submissions that never reached Salesforce (a dead connection, refused batches).
-- **Status:** done for September 2026 on 2026-10-02: 361 batches, each read back; held on purpose then: 10 sessions of the five pilot clubs and Queens of Quest's 2 ([Result](plans/2026-09-30-september-backfill.md#result-2026-10-02)).
+- **Status:** done for September 2026 on 2026-10-02: 361 batches, each read back; held on purpose then: the five pilot clubs' sessions and Queens of Quest's 2 ([Result](plans/2026-09-30-september-backfill.md#result-2026-10-02)); Queens of Quest's went on 2026-10-07, the pilot clubs' 12 still wait (below). November's incident: 165 batches on 2026-11-19 ([Result](plans/2026-11-19-processor-restore.md#result)). December's six lost reports: 6 batches on 2026-12-27 (below).
 - **Dry run:** `backfill_resolve.py`, `sf_backfill.py snapshot`, `plan`, `send` (no `--apply`).
 - **Apply:** `send --apply --vpn-off --limit 1`, then the rest, Ryan's go.
 - **Verify:** `sf_backfill.py status`; every batch is read back as it is sent.
@@ -6159,9 +6201,33 @@ of silence, not a few lost reports. Two counts show them, without the Jotform ke
 
 Run 2026-12-27 for 6 October to that day: the only gaps are #238's (back-filled 2026-11-19) and six
 reports of the Asia form, sent 2026-12-05 about 10:40 UTC (2) and 2026-12-06 from 08:02 to 09:43 UTC
-(4), **not back-filled yet**. Nothing from any region arrived in those minutes. The cause is not
+(4). Nothing from any region arrived in those minutes. The cause is not
 known: the second gap falls in this Salesforce server's weekly maintenance hours (Sundays 08:00 to
 12:00 UTC), but neither Salesforce's nor Jotform's status page lists anything for that weekend.
+
+**Back-filled 2026-12-27** on Ryan's go (`BATCH-003063` to `BATCH-003068`): the resolver read 447
+reports sent since 5 December, `plan` found 423 of their 432 club days in Salesforce, these six
+missing and three with another count (a later report with fewer girls, or a second module that day:
+nothing to send). The six were held `club_has_earlier_contacts` and accepted, because every girl was
+already in another report of her club under the same spelling: 77 rows, no new contact. `send --apply`
+refuses reports fetched more than 3 hours ago, so have the go ready before the resolver runs. The
+ledger: `data/backfill_2026-12/`.
+
+**The whole season compared, 2026-12-27.** All 3,126 reports sent since 1 September, resolved offline
+from the day's fetch: the different girls ticked per club and day against the `Attendance__c` rows.
+2,782 of 2,827 club days are equal. The others are reports set aside by decision, a second module on
+one day, dates typed wrong, and **19 sessions that are on Jotform only (181 rows)**:
+- 12 of the five pilot clubs, September, held since 2 October because the spelling of the pilot's
+  contacts was unknown. All but four of their ticks are girls whom later reports of the same club,
+  already in Salesforce, name with the same spelling.
+- 3 typed 2026-06-09 for 6 September and skipped in October as `date_before_september`.
+- 4 whose day holds only empty records: three reports that arrived without names (BACKLOG 65) and a
+  late re-submission behind a legacy blank (BACKLOG 73). This tool never adds to a day with any
+  batch, so those five empty records go first.
+They wait for Ryan's go; the answers are in `data/backfill_2026-09b/decisions.csv`, and a rehearsal
+plans exactly these 19. Three more reports need their date from the club (`BATCH-001064`,
+`BATCH-002226`, `BATCH-002871`). Compare the girls, not only the batches: a batch can be there with
+nobody in it.
 
 A special event (`Special Event - <type>`, any type `glow.sync.is_special_event` accepts, one no longer
 on the forms included) has no session week by design: its session with a blank week is sent with
