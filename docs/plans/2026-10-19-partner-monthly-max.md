@@ -121,3 +121,7 @@ the main checkout's `data/sf_partner_monthly/ledger.csv`, which survives landing
    202609 on the three partners (3 reports, 745). Accounts created that day: 0 (no stray account).
 
 The dashboard's total does not count these three batches yet (filter 3, Context): #59.
+
+2026-12-27, on Ryan's go: October copied (three batches); September corrected to 110 + 318 + 313 =
+741, because two reports had changed after the copy; November copied for one partner, the other two
+held until the partners confirm the figure (RUNBOOK "Attendance totals and partner-reported counts").

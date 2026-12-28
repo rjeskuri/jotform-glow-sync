@@ -194,6 +194,10 @@ test report "Jotform Monthly Attendance (test)" (deployed 02:44 UTC, Attendance 
 September: 4,932 attendance rows, 24 partners, 149 clubs (back-fill plus live).
 The October risk noted above is gone: a club's first big submission no longer fails.
 
+2026-12-27: Queens of Quest's 2 went on 2026-10-07. The pilot clubs' sessions (12 by the last count)
+and three of the nine dated before September, typed day first, are still on Jotform only (RUNBOOK
+"Back-fill of attendance into Salesforce", The whole season compared).
+
 ## From the RUNBOOK (moved 2026-10-09)
 
 What `docs/RUNBOOK.md` carried for this plan until its 2026-10-09 restructure (the procedure as run, or its history), word for word (links re-pointed to this folder); the RUNBOOK keeps a stub that links here.
