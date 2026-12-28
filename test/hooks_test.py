@@ -6,8 +6,9 @@ own commands; until then a hook, live_gate.sh, judged every Bash command. Now:
 
   - what deletes asks Ryan, in the shapes sessions use: --prune or --remove with --apply, sf_dupes.py
     merge and cleanup with --apply, sf data delete, sf project delete source, a deploy that names its
-    destructive changes, an HTTP DELETE, gh variable delete, a uv run whose command says delete; and so
-    does a change of a secret;
+    destructive changes, an HTTP DELETE, gh variable delete, a script named delete_<what>.py, a uv run
+    whose command says delete, the Salesforce write connector's delete tools; and so does a change of a
+    secret;
   - a live write, a dry run, a read and a local command ask nothing, however they are written (behind a
     cd or an assignment, in a pipe, through uv);
   - no hook runs on a Bash command; the two edit hooks stay wired (protected_paths.sh is tested in
@@ -60,10 +61,14 @@ class ProjectSettings(unittest.TestCase):
         return [rule for rule in self.permissions.get(kind, []) if self.matches(rule, command)]
 
     def asked(self, command):
-        """The ask rules on a command: on the whole of it, and on each part of a compound one without the
-        assignments in front (none of the commands below holds a ; | or & inside quotes and depends on it)."""
+        """The ask rules on a command: on each part of a compound one, without the assignments in front
+        (none of the commands below holds a ; | or & inside quotes and depends on it)."""
         parts = [re.sub(r"^(\w+=\S*\s+)+", "", part) for part in re.split(r"\s*(?:&&|\|\||[;|\n])\s*", command)]
-        return sorted({rule for part in [command] + parts for rule in self.covering("ask", part)})
+        return sorted({rule for part in parts for rule in self.covering("ask", part)})
+
+    def tool_asked(self, tool):
+        """The ask rules on a connector's tool: a rule without parentheses is a glob on the whole name."""
+        return [rule for rule in self.permissions["ask"] if "(" not in rule and fnmatch.fnmatchcase(tool, rule)]
 
     # ---- what asks: the deletes and the secrets (Ryan: a write runs without asking, a delete of a live
     # record and a change of a secret ask), and nothing else
@@ -89,31 +94,45 @@ class ProjectSettings(unittest.TestCase):
         "curl -sS -X DELETE https://api.jotform.com/form/1/question/2",
         "curl --request=DELETE https://api.jotform.com/submission/1",
         "gh api -X DELETE repos/o/r/actions/variables/SF_SYNC",
-        # a one-off through uv: Ryan's own settings allow uv whole, so no check but this one sees it. A
-        # one-off script that deletes is named so (CLAUDE.md rule 1)
+        # a one-off script that deletes is named so (CLAUDE.md rule 1), whichever Python runs it. Ryan's own
+        # settings allow uv whole, so through uv no check but this one sees it
+        "python3 data/sf_x/delete_test_batches.py --apply", ".venv/bin/python3 data/sf_x/delete_test_batches.py --apply",
+        "cd data/sf_x && python3 delete_test_batches.py --apply",
         UV + "scratch/sheet-edit/delete_blank_row.py --apply",
         "uv run python data/sf_x/delete_test_batches.py --apply",
         UV + "-c \"urlopen(Request('https://api.jotform.com/submission/1', method='DELETE'))\"",
         # the sync's switches
         "gh variable delete SF_SYNC", "gh variable remove AUTO_SYNC_APPLY", "gh -R o/r variable delete SF_SYNC",
+        "gh variable -R o/r delete SF_SYNC",
     ]
+    # gh takes its -R before or after "secret"; the API sets one with a PUT
     SECRETS = ["gh secret set JOTFORM_API_KEY", "gh secret delete GLOW_SA_JSON", "gh secret remove GLOW_SA_JSON",
-               "gh -R o/r secret set GLOW_SA_JSON", "gh -R o/r secret remove GLOW_SA_JSON"]
+               "gh -R o/r secret set GLOW_SA_JSON", "gh -R o/r secret remove GLOW_SA_JSON",
+               "gh secret -R o/r set GLOW_SA_JSON", "gh secret --repo o/r delete GLOW_SA_JSON",
+               "gh api -X PUT repos/o/r/actions/secrets/GLOW_SA_JSON --input body.json",
+               "gh api repos/o/r/actions/secrets/GLOW_SA_JSON --method PUT --input body.json"]
+    CONNECTOR = "mcp__claude_ai_Global_Glow_Full_Access__"                # writes Salesforce, one record per call
+    CONNECTOR_DELETES = ["deleteSobjectRecord", "deleteRelatedRecord"]
     ASK_RULES = [
         "Bash(*--prune*--apply*)", "Bash(*--apply*--prune*)", "Bash(*--remove*--apply*)", "Bash(*--apply*--remove*)",
         "Bash(*sf_dupes* merge *--apply*)", "Bash(*sf_dupes* cleanup *--apply*)",
-        "Bash(uv *run *delete*)", "Bash(uv *run *DELETE*)", "Bash(curl *DELETE*)", "Bash(gh api *DELETE*)",
-        "Bash(sf data delete:*)", "Bash(sf project delete source:*)", "Bash(sf project deploy *destructive*)",
-        "Bash(sf api *DELETE*)", "Bash(gh *variable delete*)", "Bash(gh *variable remove*)",
-        "Bash(gh *secret set*)", "Bash(gh *secret delete*)", "Bash(gh *secret remove*)"]
+        "Bash(*python* *delete_*.py*)", "Bash(uv *run *delete*)", "Bash(uv *run *DELETE*)", "Bash(curl *DELETE*)",
+        "Bash(gh api *DELETE*)", "Bash(sf data delete:*)", "Bash(sf project delete source:*)",
+        "Bash(sf project deploy *destructive*)", "Bash(sf api *DELETE*)", "Bash(gh *variable *delete *)",
+        "Bash(gh *variable *remove *)", "Bash(gh *secret *set *)", "Bash(gh *secret *delete *)",
+        "Bash(gh *secret *remove *)", "Bash(gh api *PUT*secrets/*)", "Bash(gh api *secrets/*PUT*)",
+        "mcp__claude_ai_Global_Glow_Full_Access__delete*"]
 
     def test_every_delete_and_every_change_of_a_secret_asks(self):
         for command in self.DELETES + self.SECRETS:
             with self.subTest(command=command):
                 self.assertTrue(self.asked(command), f"no ask rule for {command!r}")
                 self.assertEqual(self.covering("deny", command), [])
+        for tool in self.CONNECTOR_DELETES:
+            with self.subTest(tool=tool):
+                self.assertTrue(self.tool_asked(self.CONNECTOR + tool), "the connector would delete a record unasked")
 
-    def test_nothing_else_is_in_front_of_a_bash_command(self):
+    def test_nothing_else_asks(self):
         ask = self.permissions["ask"]
         # (the Read rules: test_reading_a_plan_folder_asks_nothing_and_the_personal_data_still_asks)
         self.assertEqual(sorted(rule for rule in ask if not rule.startswith("Read(")), sorted(self.ASK_RULES),
@@ -121,7 +140,13 @@ class ProjectSettings(unittest.TestCase):
         self.assertEqual(len(ask), len(set(ask)), "a rule listed twice")
         for rule in self.ASK_RULES:                                     # each one is needed, by a command above
             with self.subTest(rule=rule):
-                self.assertTrue([c for c in self.DELETES + self.SECRETS if rule in self.asked(c)], "no command needs it")
+                self.assertTrue([c for c in self.DELETES + self.SECRETS if rule in self.asked(c)]
+                                or [t for t in self.CONNECTOR_DELETES if rule in self.tool_asked(self.CONNECTOR + t)],
+                                "no command needs it")
+        # the connector's reads and writes: a write is on Ryan's go in the conversation, not on a prompt
+        for tool in ("soqlQuery", "getObjectSchema", "createSobjectRecord", "updateSobjectRecord", "updateRelatedRecord"):
+            with self.subTest(tool=tool):
+                self.assertEqual(self.tool_asked(self.CONNECTOR + tool), [])
 
     # ---- what asks nothing
     WRITES = [
@@ -145,6 +170,7 @@ class ProjectSettings(unittest.TestCase):
     # a dry run of a delete changes nothing
     DRY_RUNS = ["python3 sync_attendance_form.py roster.csv --roster --region Africa --form 1 --prune",
                 UV + "sync_attendance_form.py roster.csv --roster --region Africa --form 1 --prune > out.txt",
+                UV + "sync_attendance_form.py roster.csv --form 1 --prune | grep -c DELETE",
                 "python3 tools/add_feedback_link.py --form 1 --remove",
                 "python3 tools/sf_dupes.py merge data/sf_dupes_x/merge_plan.json --vpn-off",
                 "python3 tools/auto_sync.py", "sf project deploy validate --source-dir data/sf_x/after -o glow",
@@ -161,7 +187,8 @@ class ProjectSettings(unittest.TestCase):
     # the harness's reads among them: one that asked would stall a dispatched run (Ryan, 2026-10-14)
     READS = ["gh api --paginate repos/o/r/pulls/36/reviews", "gh api repos/o/r/pulls/36/reviews/7/comments",
              "gh api repos/o/r/actions/variables", "gh api user", "gh pr view 36 --json state", "gh issue list",
-             "gh run list", "gh variable list", "gh secret list", "gh workflow view auto-sync.yml",
+             "gh run list", "gh variable list", "gh variable get SF_SYNC -R o/r", "gh secret list", "gh secret -R o/r list",
+             "gh api repos/o/r/actions/secrets", "gh workflow view auto-sync.yml",
              "gh pr create --title x --body-file -", "gh issue comment 36 --body x", "harness-board show 36 --markdown",
              "sf org list", "sf project retrieve start -m ApexClass:GlowSync",
              "sf api request rest /services/data/v60.0/analytics/dashboards/01Z5g000000AbCdEAF/status -o glow",
@@ -218,13 +245,13 @@ class ProjectSettings(unittest.TestCase):
                     self.assertEqual(self.covering("allow", command), [], f"an allow rule covers the live {command!r}")
 
     def test_no_rule_names_a_file_that_is_gone_or_can_never_match(self):
-        # #173: a rule for a deleted tool, and a :* after a / _ or * (it needs a word break: Bash(node test/:*)
-        # never matched node test/x_test.js, nor Bash(harness-*:*) harness-board)
+        # #173: a rule for a deleted tool, and a :* after a / or a _ (it needs a word break: Bash(node test/:*)
+        # never matched node test/x_test.js, nor Bash(python3 scripts/check_:*) scripts/check_py.py)
         for kind in ("allow", "ask", "deny"):
             for rule in self.permissions[kind]:
                 with self.subTest(kind=kind, rule=rule):
-                    body = rule[rule.index("(") + 1:-1]
-                    self.assertNotRegex(body, r"(^|[^\w.])[*]?:\*$|[/_*-]:\*$", "a :* that follows no whole word")
+                    body = rule[rule.index("(") + 1:-1] if "(" in rule else rule
+                    self.assertNotRegex(body, r"(^|[^A-Za-z0-9.*]):\*$", "a :* that follows no whole word")
                     if rule.startswith("Bash("):
                         for path in re.findall(r"(?<![\w*./-])(?:\w[\w.-]*/)*\w[\w-]*\.(?:py|js|sh)\b", body):
                             self.assertTrue(os.path.exists(os.path.join(REPO, path)), f"{path} is not in the repository")
@@ -233,26 +260,29 @@ class ProjectSettings(unittest.TestCase):
     DENY = ["Read(./credentials/service-account.json)", "Read(./credentials/config.json)", "Read(./.env)",
             "Read(./.env.local)", "Read(./.claude/settings.local.json)", "Read(~/.clasprc.json)", "Read(~/.config/gcloud/**)"]
 
-    def test_no_hook_runs_on_a_bash_command_and_the_edit_hooks_stay(self):
-        wired = {}
-        for event, entries in self.settings["hooks"].items():
-            for entry in entries:
-                matcher = entry.get("matcher") or "*"
-                self.assertFalse(matcher == "*" or re.fullmatch(matcher, "Bash"), f"a {event} hook on every Bash command: {entry}")
-                for hook in entry["hooks"]:
-                    wired[hook["command"].rsplit("/", 1)[-1]] = (event, matcher)
-        self.assertEqual(wired, {"protected_paths.sh": ("PreToolUse", "Edit|Write|MultiEdit"),
-                                 "secret_scan.sh": ("PostToolUse", "Edit|Write|MultiEdit")})
-        self.assertEqual(sorted(os.listdir(HOOKS)), sorted(wired), "a hook that is not wired, or one wired that is gone")
-        for name in wired:
+    @staticmethod
+    def edit_hook(name, seconds):
+        command = f'"$CLAUDE_PROJECT_DIR"/.claude/hooks/{name}'
+        return [{"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": command, "timeout": seconds}]}]
+
+    def test_the_two_edit_hooks_are_wired_and_nothing_else_runs_on_a_tool(self):
+        # the whole entries: a hook wired from a folder that is gone does not run, and nothing says so
+        self.assertEqual(self.settings["hooks"], {"PreToolUse": self.edit_hook("protected_paths.sh", 5),
+                                                  "PostToolUse": self.edit_hook("secret_scan.sh", 10)})
+        self.assertEqual(sorted(os.listdir(HOOKS)), ["protected_paths.sh", "secret_scan.sh"], "a hook that is not wired, or one gone")
+        for name in os.listdir(HOOKS):
             self.assertTrue(os.access(os.path.join(HOOKS, name), os.X_OK), f"{name} cannot be run")
 
     def test_the_secrets_stay_denied_and_the_environment_is_the_harness_s(self):
+        # no other key: disableAllHooks would switch the edit hooks off, a defaultMode change what asks
+        self.assertEqual(sorted(self.settings), ["$schema", "env", "hooks", "permissions"])
+        self.assertEqual(sorted(self.permissions), ["allow", "ask", "deny"])
         self.assertEqual(self.permissions["deny"], self.DENY)
         env = self.settings["env"]
         self.assertEqual(sorted(env), ["CLAUDE_VERIFY_CMD", "CLAUDE_VERIFY_TIMEOUT", "HARNESS_SENSITIVE_PATHS", "HARNESS_TEST_CMD",
                                        "HARNESS_ULTRAREVIEW", "HARNESS_WORKTREE_SETUP"])
         self.assertEqual(env["CLAUDE_VERIFY_CMD"], "scripts/verify.sh")
+        self.assertEqual(env["CLAUDE_VERIFY_TIMEOUT"], "600")           # the whole suite, on a busy Mac too
         self.assertEqual(env["HARNESS_ULTRAREVIEW"], "off")             # it bills usage credits (2026-10-26)
 
     # ticket #251: the VPN check a session runs as its own call before an sf command (read-only: route and
@@ -299,6 +329,10 @@ class ProjectSettings(unittest.TestCase):
         "data/backfill_2026-09/batches/2026-09-03.json", "data/auto_sync/run.log", "data/auto_sync/2026-11-18/Africa.json",
         "data/live_2026-10-13/forms/questions.json", "data/reconcile_2026-10/matches/clubs.csv",
         "data/deactivate_clubs/plan.csv", "data/deactivate_clubs/2026-10-20/rows.csv", "data/outreach_2026-10/sent/list.csv",
+        "data/_from_worktree_t-36/forms/questions.json", "data/clear_2026-10/before/rows.csv",
+        "data/module_fix_2026-10/before/batches.csv", "data/rename_club/2026-10-20/Roster.csv",
+        "data/retire_2026-10/before/rows.csv", "data/reviewqueue_2026-10/before/rows.csv", "data/roster_2026-11/africa/rows.csv",
+        "data/sheet_2026-10-26/tabs/Roster.csv", "data/sf_dupes_2026-10-26/club/merge_plan.json",
         # backups/, whole
         "backups/262382821971058/questions-latest.json", "backups/github/switches-2026-10-26T090000.json",
         "backups/all-forms/2026-11-19/properties.json", "backups/notes.txt",
@@ -382,6 +416,10 @@ class ProjectSettings(unittest.TestCase):
         for path in self.PERSONAL_READS:
             with self.subTest(path=path, side="personal data"):
                 self.assertTrue(self.read_asks(path, through_folders=False), f"reading {path} would not ask")
+        covered = [self.read_asks(path, through_folders=False) for path in self.PERSONAL_READS]
+        for rule in reads:                                              # so that dropping any one is noticed
+            with self.subTest(rule=rule):
+                self.assertIn([rule], covered, "no path above is covered by this rule alone")
 
     @staticmethod
     def harness_match(pattern, path):
@@ -413,6 +451,10 @@ class ProjectSettings(unittest.TestCase):
         for path in self.PERSONAL_READS + self.SECRET_READS:
             with self.subTest(path=path, side="sensitive"):
                 self.assertTrue(any(self.harness_match(p, path) for p in pats), f"{path} is not marked sensitive")
+        marked = [[p for p in pats if self.harness_match(p, path)] for path in self.PERSONAL_READS + self.SECRET_READS]
+        for pattern in pats:
+            with self.subTest(pattern=pattern):
+                self.assertIn([pattern], marked, "no path above is marked by this pattern alone")
         for path in self.PLAN_READS:
             with self.subTest(path=path, side="a plan's before/, build/ or after/"):
                 self.assertEqual([p for p in pats if self.harness_match(p, path.rstrip("/"))], [],

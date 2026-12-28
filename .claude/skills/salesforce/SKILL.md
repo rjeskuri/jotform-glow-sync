@@ -60,28 +60,29 @@ description: Salesforce for this project - what lives there (attendance batches 
   fails closed when it cannot tell. Never probe inline (`route -n get default | grep interface && sf
   ...`, an `ifconfig` loop). The tools refuse without `--vpn-off`, the word that you checked, and run
   the same check before they call: a tunnel that is up refuses even with `--vpn-off` (#251).
-- **Reads**: the read-only connector `Global_Glow_SF` (`soqlQuery`, `getObjectSchema`, …); or
-  Ryan's CLI login, alias `glow` (`sf data query -q "..." -o glow --json`, `sf org display
-  --target-org glow`). An
-  `--output-file` goes inside `data/`. A one-off live script is a file under its plan folder
-  (`data/sf_<topic>/`), where Ryan can read it, named `delete_<what>` when it deletes.
-  Never `sf org auth show-access-token`, `show-sfdx-auth-url`, `show-user-password` or
+- **Reads**: the read-only connector `Global_Glow_SF` (`soqlQuery`, `getObjectSchema`, …); or Ryan's
+  CLI login, alias `glow` (`sf data query -q "..." -o glow --json`, `sf org display --target-org
+  glow`). An `--output-file` goes inside `data/`. A one-off live script is a file under its plan
+  folder (`data/sf_<topic>/`), where Ryan can read it, named `delete_<what>.py` when it deletes; no
+  rule sees a delete in an Apex script, so that one needs his yes first. Write `sf` commands with
+  spaces (`sf data delete`), never the colon or `force:` spelling, which no rule sees either. Never
+  `sf org auth show-access-token`, `show-sfdx-auth-url`, `show-user-password` or
   `SF_TEMP_SHOW_SECRETS`: they print the token.
-- **Record writes**: the write connector `Global_Glow_Full_Access`, one record per call, by the
-  main session only (never a subagent), on Ryan's go in the conversation, read back after. No
-  permission rule reads what a connector call writes. Bulk changes go through the plan/apply tools below, which keep ledgers.
-- **Metadata** (Apex, fields, reports, dashboards, permission sets, folders): retrieve what is
-  live into a dated `before/` folder → check-only (`sf project deploy validate -o glow …` with the
-  tests an Apex change needs, or `sf project deploy start --dry-run`) → quick deploy
-  of the validation (`sf project deploy quick -o glow -i <validation id>`) or the same `start` without
-  `--dry-run` → retrieve again and compare with the build. The deploy runs
-  without a prompt, so the `before/` retrieve is taken the same day, first. A `start` names an
-  explicit source (`--source-dir`, `--manifest` or `--metadata`), and `sfdx force:source:push` is
-  never used: a source-tracked deploy carries local deletions nobody asked for (Ryan, 2026-11-06).
-  Destructive changes are a delete, on Ryan's yes. Claude Code's auto mode may refuse a production
-  deploy (2026-10-02): then Ryan runs it.
-  **Never redeploy an older build** (Ryan, 2026-10-16): every deploy, a rollback included, edits a
-  fresh retrieve of what is live; a `before/` is a rollback only for its own change, only for the
+- **Record writes**: the write connector `Global_Glow_Full_Access`, one record per call, by the main
+  session only (never a subagent), on Ryan's go in the conversation, read back after. Its delete
+  tools ask Ryan; no permission rule reads what its other calls write. Bulk changes go through the
+  plan/apply tools below, which keep ledgers.
+- **Metadata** (Apex, fields, reports, dashboards, permission sets, folders): retrieve what is live
+  into a dated `before/` folder → check-only (`sf project deploy validate -o glow …` with the tests
+  an Apex change needs, or `sf project deploy start --dry-run`) → quick deploy of the validation
+  (`sf project deploy quick -o glow -i <validation id>`) or the same `start` without `--dry-run` →
+  retrieve again and compare with the build. The deploy runs without a prompt, so the `before/`
+  retrieve is taken the same day, first. A `start` names an explicit source (`--source-dir`,
+  `--manifest` or `--metadata`), and `sfdx force:source:push` is never used: a source-tracked deploy
+  carries local deletions nobody asked for (Ryan, 2026-11-06). Destructive changes are a delete, on
+  Ryan's yes. Claude Code's auto mode may refuse a production deploy (2026-10-02): then Ryan runs
+  it. **Never redeploy an older build** (Ryan, 2026-10-16): every deploy, a rollback included, edits
+  a fresh retrieve of what is live; a `before/` is a rollback only for its own change, only for the
   components that change made, and only while a fresh retrieve of them still equals that change's
   `after/` (DECISIONS 2026-10-16).
 - **Names never reach the conversation, a log or the repo.** SOQL selects explicit fields: counts,

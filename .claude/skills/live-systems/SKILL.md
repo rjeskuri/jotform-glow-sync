@@ -18,11 +18,13 @@ A live write runs without a prompt (CLAUDE.md rule 1), so the ritual below is th
 run, the backup, the read-back. Nothing checks the backup for you. A delete of live data asks Ryan in
 the session, through the `ask` rules in `.claude/settings.json`: `--prune` or `--remove` with
 `--apply`, a merge or cleanup of `sf_dupes.py`, `sf data delete`, an HTTP `DELETE`, `gh variable
-delete`; so does a change of a secret. A headless run cannot ask: Claude Code refuses the command, and
-that is the run's needs-input. The rules read the command's text only. A one-off live script is a
-file under its plan folder (`data/sf_<topic>/`), named `delete_<what>.py` when it deletes; a delete
-the text does not show (inside an Apex file, a request file, a deployed `destructiveChanges*.xml`)
-needs Ryan's yes in the conversation first. RUNBOOK "Live gate (Claude Code)" has the list.
+delete`, a script named `delete_<what>.py`; so does a change of a secret. A headless run cannot ask:
+Claude Code refuses the command, and that is the run's needs-input. The rules read the command's text
+only. A one-off live script is a file under its plan folder (`data/sf_<topic>/`), named
+`delete_<what>.py` when it deletes; a delete the text does not show (inside an Apex file, a request
+file, a deployed `destructiveChanges*.xml`) needs Ryan's yes in the conversation first, and so does a
+change of the sync's switches (`SF_SYNC`, `AUTO_SYNC_APPLY`), which no prompt stops. RUNBOOK "Live
+gate (Claude Code)" has the list.
 
 Before an `sf` command or a Salesforce tool, run `scripts/vpn_check.sh` as its own call (`vpn: off`,
 exit 0); the tools' `--vpn-off` runs it too.
@@ -59,7 +61,7 @@ disabled form, and every other writer in the table.
    `sheets_client.py export-all data/live_<date>`, `tools/github_switches.py backup` for a switch,
    or commit `appsscript/` (and note the last pushed commit) for Apps Script.
 3. A delete or `--prune`: Ryan's yes to its prompt is the go, or he runs it himself. A write needs
-   none once step 2's backup is taken.
+   none once step 2's backup is taken, except the sync's switches: his yes in the conversation.
 4. Apply. Then verify with a read: `form_status.py --form <id> --roster <csv> --partners <csv>`
    (CLEAN), `sheets_client.py tabs`, or the sheet menu.
 5. Say what was written, where the backup is, and how to roll back.

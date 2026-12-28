@@ -9,8 +9,9 @@ it, and through the forms, Salesforce). The forms and the sheet went live on
 How to read it. A procedure starts with the same short list, where it applies:
 **When** to use it, its **Status** (one line, with a link to its plan's Result),
 the **Dry run**, the **Apply** (a live write under CLAUDE.md rule 1: since
-2026-12-28 it runs without a prompt once its backup is taken, and only a delete
-or a secret asks Ryan - what an Apply line's "Ryan's go" now means), how to
+2026-12-28 it runs without a prompt once its backup is taken - what an Apply
+line's "Ryan's go" now means; a delete or a secret asks him, and the sync's
+switches, `SF_SYNC` and `AUTO_SYNC_APPLY`, wait for his yes), how to
 **Verify** it and the **Rollback**. History - who decided what and when, how a
 rollout went - lives in the plan it belongs to (`docs/plans/`), linked by a
 **History** line. A finished one-time procedure keeps a short stub here; its
@@ -2864,7 +2865,7 @@ when nothing matches it creates a new, partner-less Club account.
   - Run 39784745392: 456 Accounts, 373 Club; check 322 ok, 0 need a person. `SF_SYNC=apply` since 12:52 UTC.
   - 2026-11-26: the first 20 automatic creates (2026-10-23 to 2026-11-26) checked by hand: each a Club account under its partner, Description `created by the automatic sync <date>`, one account per name. `CONFIRM_CREATES` has been off since then: a create is a log line, not an ATTENTION item.
 - **Dry run:** `SF_SYNC=plan`: every account it would create is an ATTENTION item with the body.
-- **Apply:** `SF_SYNC=apply` (with `AUTO_SYNC_APPLY=1`), Ryan's go.
+- **Apply:** `SF_SYNC=apply` (with `AUTO_SYNC_APPLY=1`), on Ryan's yes in the conversation.
 - **Verify:** the run's `SF:` log lines; the local cross-check, below.
 - **Rollback:** `SF_SYNC=off`; "Rollback of creates", below.
 
@@ -2885,7 +2886,8 @@ when nothing matches it creates a new, partner-less Club account.
 **What it never does**: update, rename, delete, change an owner, touch a Contact or attendance, or
 create for a club that is not being put on a form.
 
-**The switch**: repository variable `SF_SYNC`; changing it is Ryan's go (CLAUDE.md rule 1).
+**The switch**: repository variable `SF_SYNC`; Ryan decides each change (CLAUDE.md rule 1). No
+prompt stops one, so ask him in the conversation first.
 
 | `SF_SYNC` | What it does |
 |---|---|
@@ -3045,7 +3047,7 @@ reported only when all four regions are covered: give each region's summary, and
 - **When:** the first days of each month; after a change to the names dictionary or the processor.
 - **Status:** the first merge was done 2026-10-07 ([Result](plans/2026-10-07-sf-duplicate-girls.md#result-2026-10-07)).
 - **Dry run:** `check`, `plan`, then `merge` without a flag.
-- **Apply:** `merge … --apply --club <id>` per club; `--rehearse` too is Ryan's go.
+- **Apply:** `merge … --apply --club <id>` per club, which asks Ryan (a merge deletes a contact); `--rehearse` asks nothing.
 - **Verify:** `check` exits 0.
 - **Rollback:** "Rollback, per part", below.
 
@@ -3087,8 +3089,8 @@ record id:
 ### The merge (Ryan's go for every `--apply` and every `--rehearse`)
 
 A rehearsal runs the merges' DML in production and then throws, so Salesforce rolls it back: it
-leaves nothing behind, but it locks the club's records and runs NPSP's triggers meanwhile; the
-live-gate hook asks on `--rehearse` like on any live command. Every `--apply` and `--rehearse`
+leaves nothing behind, but it locks the club's records and runs NPSP's triggers meanwhile, and no
+prompt stops it: pick the same quiet moment as for `--apply`. Every `--apply` and `--rehearse`
 reads Jotform first (no submission in the last 10 minutes) and the regional forms afterwards
 (`merge`): put `JOTFORM_API_KEY` in `.env` or the environment, or it refuses before anything runs.
 
@@ -6477,25 +6479,29 @@ because other documents quote it. `.claude/settings.json` is now the harness's
 default with this project's own commands, and decides this:
 
 - **A live write runs without a prompt**: `--apply`, `clasp push`, `gh variable
-  set`, `gh workflow run`, a Salesforce write or deploy. So do dry runs, reads
-  and local commands, however they are written (behind a `cd`, in a pipe,
-  through `uv`). What no rule names, Claude Code's auto mode judges; it can
-  refuse a command, and then says why.
+  set`, `gh workflow run`, a Salesforce write or deploy (the sync's switches,
+  `SF_SYNC` and `AUTO_SYNC_APPLY`, are still Ryan's to decide: ask him in the
+  conversation first). So do dry runs, reads and local commands, however they
+  are written (behind a `cd`, in a pipe, through `uv`). What no rule names,
+  Claude Code's auto mode judges; it can refuse a command, and then says why.
 - **A delete and a change of a secret ask Ryan** in the session, in every
   permission mode, through the `ask` rules: `--prune` or `--remove` with
   `--apply`, `sf_dupes.py merge|cleanup --apply`, `sf data delete`, `sf project
   delete source`, a deploy that names its destructive changes, an HTTP `DELETE`
   (`curl`, `sf api`, `gh api`), `gh variable delete|remove`, `gh secret
-  set|delete|remove`, and a `uv run` whose command says `delete`. In a headless
-  run nobody can answer: Claude Code refuses the command (after about two
-  minutes), and that is the run's needs-input. Ryan's own settings refuse `gh
-  secret set|delete` outright.
+  set|delete|remove` or a `PUT` on a secret through `gh api`, a Python script
+  named `delete_<what>.py`, a `uv run` whose command says `delete`, and the
+  Salesforce write connector's delete tools. In a headless run nobody can
+  answer: Claude Code refuses the command (after about two minutes), and that is
+  the run's needs-input. Ryan's own settings refuse `gh secret set|delete`
+  outright.
 - **The rules read the command's text only.** They do not see a delete inside an
   Apex file, a request file, a deployed folder's `destructiveChanges*.xml`, a
   script or a program's standard input. So a one-off script that deletes is
   named `delete_<what>.py`, and any other such delete needs Ryan's yes in the
-  conversation first. An abbreviated flag (`--pru`) is not seen either: write
-  flags in full.
+  conversation first. They do not see another spelling either: write flags in
+  full (`--prune`, never `--pru`) and `sf` commands with spaces (`sf data
+  delete`, never `sf data:delete:record` or `sfdx force:data:record:delete`).
 
 **The backup before a write.** Nothing checks it any more; take it the same day,
 before the `--apply`:

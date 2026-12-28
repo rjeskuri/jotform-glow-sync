@@ -36,12 +36,12 @@ Roster changes reach Jotform automatically: sheet → `Dispatch.gs` → GitHub A
   `--rewrite-old` only on Ryan's word; a home-folder session counts only if `--transcripts` names it.
 
 ## Things Claude gets wrong
-1. Live writes (`--apply`, `--rehearse`, `clasp push`, the sync's GitHub switches, Salesforce
-   writes and deploys) run without a prompt: dry run, back up what you will write, apply, read
-   back. Nothing checks the backup; `sync_attendance_form.py`, `update_static_fields.py` and raw
-   `sf` take none. Deletes (`--prune`, `--remove`, contact merges) and secrets ask Ryan: the `ask`
-   rules in `.claude/settings.json`, which see the command's text only. Name a one-off that deletes
-   `delete_<what>.py`; a delete no rule can see (an Apex or request file) needs his yes first.
+1. Live writes (`--apply`, `--rehearse`, `clasp push`, Salesforce writes and deploys) run without a
+   prompt: dry run, back up what you will write, apply, read back. Nothing checks the backup;
+   `sync_attendance_form.py`, `update_static_fields.py` and raw `sf` take none. Deletes (`--prune`,
+   `--remove`, contact merges) and secrets ask Ryan: the `ask` rules in `.claude/settings.json` read
+   the command's text only, so name a script that deletes `delete_<what>.py`. Get his yes first for
+   a delete they cannot see (an Apex or request file) and for `SF_SYNC` and `AUTO_SYNC_APPLY`.
 2. The API key comes from `.env` / the environment, never a command line (command lines land in
    `.claude/settings.local.json` and transcripts — that leaked a key once).
 3. The sync rewrites ALL conditions on every run, so anything added to a form by hand is wiped:
