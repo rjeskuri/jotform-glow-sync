@@ -5261,10 +5261,13 @@ Partner Manager values changed by #196, Ryan 2026-11-02):
   `Assigned_Partner_Manager__c`. The owner alone leaves the partner under the old name on all five
   Monthly Report dashboards, and the portal's code (`ExpensesClass`, `ProgramController`) keeps
   assigning its new expense and program-income approvals to the old manager. Approvals already open
-  stay where they are, and the clubs need nothing. Seven partners had only the owner changed until
-  2026-12-27 (old values: `data/sf_fixes_2026-12-27/before_values.csv`). Of the 90 with a manager,
-  five still differ: two archived (Art of a Child, The Grail Youth Group) and three without a club on
-  Jotform (Central High School, Leaders Are Legends, Kheir Wa Baraka), not looked into.
+  stay where they are, and the clubs need nothing. Three partners got the second field on
+  2026-12-27 (Ready for Reading, Women Relief Aid, YWOU; old values:
+  `data/sf_fixes_2026-12-27/before_values.csv`). **Another owner than manager is no error by itself:
+  change only the partners Ryan names.** Of the 90 with a manager nine have another owner: Up with
+  Community, CCCYD, Feminature Uganda and Kawempe Youth Center keep their manager (Ryan, 2026-12-28),
+  two are archived (Art of a Child, The Grail Youth Group), and three have no club on Jotform
+  (Central High School, Leaders Are Legends, Kheir Wa Baraka) and were not looked into.
 - The Partner Manager filter got 7 values from #75 (2026-10-26), within Salesforce's 50 per
   filter. Since #196 it has 6: the former PO's value (user `005RP000001RERJYA4`) is off it, as
   neither of that user's two partners has a Monthly Report in 2026 (both last reported in 2025).
