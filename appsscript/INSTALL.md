@@ -35,10 +35,9 @@ the forms and triggers the script creates belong to you):
    **GLOW** menu appears next to Help.
 
 Edit the `.gs` files in the repo, run `make check`, push — never edit in the
-online editor; the next push would overwrite it. Inside Claude Code the push
-is gated by `.claude/hooks/live_gate.sh` (`docs/RUNBOOK.md`, "Live gate"), and
-Ryan can run it with Claude through the user-only `/deploy-appsscript` skill
-(`docs/RUNBOOK.md`, "Apps Script deploy").
+online editor; the next push would overwrite it. Ryan can run the push with
+Claude through the user-only `/deploy-appsscript` skill (`docs/RUNBOOK.md`,
+"Apps Script deploy").
 
 ### Fallback: paste by hand
 

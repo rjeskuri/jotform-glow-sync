@@ -2,7 +2,7 @@
 
 | File | What it is for |
 |---|---|
-| [RUNBOOK.md](RUNBOOK.md) | Every operational procedure, grouped by system under a table of contents, each with When / Status / Dry run / Apply / Verify / Rollback; the form ids and links; the live gate; the automatic sync's switches |
+| [RUNBOOK.md](RUNBOOK.md) | Every operational procedure, grouped by system under a table of contents, each with When / Status / Dry run / Apply / Verify / Rollback; the form ids and links; what asks in Claude Code; the automatic sync's switches |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The flow sheet → Roster → Jotform → Salesforce with file:function pointers; constants that exist on both sides; parity bridges; known divergences; privacy boundaries |
 | [DECISIONS.md](DECISIONS.md) | One section per decision that shaped the system, in date order, with why and what was rejected |
 | [BACKLOG.md](BACKLOG.md) | What remains, one section per item with its status; finished and dropped items at the end |

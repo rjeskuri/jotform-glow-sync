@@ -34,9 +34,9 @@ credentials/*
 service-account*.json
 
 # Claude Code per-machine files. settings.local.json must never hold secrets
-# (it did once — see docs/DECISIONS.md); the live-gate log records which
-# live-system commands the hook allowed or blocked on this machine, and the
-# backup records which backups this checkout made today (glow/live_backups.py).
+# (it did once — see docs/DECISIONS.md); live_gate.log is what
+# the live gate decided until it was removed (2026-12-28), and live_backups.log
+# which backups this checkout made (glow/live_backups.py).
 .claude/settings.local.json
 .claude/*.local.json
 .claude/live_gate.log

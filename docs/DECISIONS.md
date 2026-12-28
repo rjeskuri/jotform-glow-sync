@@ -88,6 +88,7 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
 - **Why:** the playbook's "deterministic control layer"; a command cannot approve itself
 - **Consequences:** `GLOW_LIVE_OK=1` exported before launching Claude Code, or Ryan runs the command
 - 2026-10-14: the variable opens nothing any more; the hook asks Ryan in the session instead (2026-10-14 — The live gate asks Ryan in the session; GLOW_LIVE_OK no longer opens it)
+- 2026-12-28: the live gate is removed (2026-12-28 — The live gate is removed; the settings ask on deletes and secrets only).
 
 ### 2026-09-01 — The leaked Jotform key rotated; settings.local holds no rules
 
@@ -623,6 +624,7 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
 - **Rejected:** `permissions.ask` rules alone (prefix matches: they cannot see `--apply`, `api.jotform.com` or `apply=true` inside a command, nor express the read-only exception or the self-approval refusal); keeping `GLOW_LIVE_OK` as a pre-approval beside the prompt; reading `gh api` commands as shell words to ask on every write, on any path (this ticket's 9794ffe..a2cf749): four reviews found the reader failing open on each gap between it and the shell (comments, substitutions, zsh `=gh`, quoted words); a `Bash(gh api:*)` ask rule (it would stall the harness's resume reads in a dispatched run).
 - **Consequences:** every live command is a prompt; a headless or dispatched run never runs one (its ask is denied); `gh api` writes on paths without `actions/`, `dispatches` or `graphql` (issues, comments, labels) stay ungated, as on main; a message (a commit, a PR body) that names a live flag, family or `gh api` path asks too, an accepted over-ask, unless the command is read-only and alone; the hook and the settings stay owner edits (`protected_paths.sh`): Ryan applies the reviewed patch by hand. The RUNBOOK, the skills, README and `.env.example` follow in #37.
 - 2026-10-26: amended by "Backed-up live writes go through without a prompt" (ticket #146): a live write whose backup from today is on record is answered `allow`, interactive or headless and from a subagent; deletes, `--prune` and every other live command still ask as above.
+- 2026-12-28: the live gate is removed (2026-12-28 — The live gate is removed; the settings ask on deletes and secrets only).
 
 ### 2026-10-15 — Total attendance is Jotform plus the three Salesforce-reporting partners
 
@@ -962,6 +964,7 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
 - 2026-11-06: Ryan answered PR #154's three questions yes. A write to `~/.curlrc` (or `$CURL_HOME/.curlrc`) is a self-approval, refused in every mode, and so is a `cp`, `mv`, `ln`, `install`, `rsync` or `ditto` onto it or onto a shell startup file, `.envrc` or `.env`. Every `curl -K`/`--config` is live and never automatic, whatever host it names or none. `sfdx force:source:push` is never automatic, and `sf project deploy start` (or `sf deploy metadata`) is automatic only with an explicit `-d`/`--source-dir`, `-m`/`--metadata` or `-x`/`--manifest`: a source-tracked deploy carries local deletions the gate cannot see.
 - 2026-11-06: Ryan closed #146's review at round 3 ("Do the final review now, no more passes"). Its four findings stay as known limits, listed in RUNBOOK "Live gate (Claude Code)": curl's `$XDG_CONFIG_HOME/curlrc` (no dot) is not protected; a copy onto a protected file followed by a redirect, comment or line break, or of a file named `.curlrc` into a folder, gets no decision; the colon spellings of sf commands are not seen; and no test pins `curl -k` as silent.
 - 2026-11-19 (#204; Ryan, 2026-11-04: "Eliminate me being prompted by sessions for actions unless it is a destructive one"): what changes no record and no metadata passes the gate with no prompt and no backup, in the modes a backed write passes in and from a subagent - a dashboard refresh (`sf api request rest` `PUT` on `/analytics/dashboards/<id>` with no body or `{}`) and a `GET` of the dashboard or its `/status`, a check-only deploy (`sf project deploy start --dry-run`, `sf project deploy validate`, with `-d`, `-x` or `-m`) and `sf data query` (an `--output-file` only inside `data/`). Each passes only as one plain command whose every flag the gate knows, is logged `PASSED` and is not notified. `sf apex run` keeps this decision's rule: a dry run (a savepoint rolled back) cannot be told from its file. The settings' `Read` rules on `data/` are narrowed the same day: DECISIONS 2026-11-05 "A Salesforce plan's folders ask nothing to read".
+- 2026-12-28: the live gate is removed (2026-12-28 — The live gate is removed; the settings ask on deletes and secrets only).
 
 ### 2026-11-18 — The not-submitted lists leave out obsolete clubs
 
@@ -1034,6 +1037,7 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
 - **Consequences:**
   - A session still prompted by a chained command writes it as one live command per call; Ryan re-runs the log survey a week after the gate lands (ticket #251, item 4).
   - A Mac with no default route, or whose `ifconfig` fails, refuses every Salesforce tool until the check can read the state again.
+- 2026-12-28: the live gate is removed (2026-12-28 — The live gate is removed; the settings ask on deletes and secrets only).
 
 ### 2026-11-23 — The photo folders already on the Shared Drive are re-filed once, from a club → partner list (#237)
 
@@ -1091,3 +1095,19 @@ an earlier one says so, and the earlier one gets a dated bullet pointing at it. 
   - No new scope and no new Drive call: every run already listed those names.
   - The mover knows only the last 30 days (the trash). A club with no other report in that time, or with two partners in it, is `NO_PARTNER`: its folder is moved by hand.
   - The live mover changes on Ryan's go (the plan's Rollout): done 2026-12-27 (its Result).
+
+### 2026-12-28 — The live gate is removed; the settings ask on deletes and secrets only
+
+- `.claude/hooks/live_gate.sh`, its settings entry, its tests and the staging copies in `guardrails-candidate/` are deleted. `.claude/settings.json` is the harness's default allow list with this project's own commands; the edit hooks (`protected_paths.sh`, `secret_scan.sh`), the denied secrets and the `Read` ask rules on personal data stay.
+- A live write runs without a prompt, in a session, a subagent and a headless run. A delete of live data and a change of a secret ask Ryan through 19 `ask` rules, one per shape a delete has here (RUNBOOK "Live gate (Claude Code)" lists them). A shape no rule can read - inside an Apex file, a request file, a script - needs his yes in the conversation first; a one-off script that deletes is named `delete_<what>.py`.
+- The backup before a write is a rule (CLAUDE.md rule 1), no longer a check.
+- This amends 2026-10-14 for one case: an ask rule names `gh api`, on `DELETE` only. No read of the harness's resume holds that word.
+- Dropped with it: the ask rules on `git tag`, `make fixtures` and `make_fixture.py --write` (local, undone with git), and the rules for files that are gone or that never matched (ticket #173).
+- **Why:** Ryan, 2026-12-28: "I want to update jotform-glow-sync to stop asking me for bash commands so often [...] I want it to go to the default repo settings." The gate matched text, so it asked about how a command was written: of the 64 prompts from 2026-11-28 to 12-28, 3 were deletes, and it refused 29 more commands. It also took most of the test suite's time. An ask rule can hold a `*` anywhere, so it does see `--prune ... --apply` inside a command, which is what 2026-10-14 rejected ask rules for.
+- **Rejected:** loosening the gate once more (#204, #251 and the proposed #176 each did, and the prompts stayed); the default without any ask rule (Ryan's own settings allow `uv` and `gh` whole, so `uv run ... --prune --apply` would delete with no check at all: seen in a test session on stub scripts); an ask rule on every one-off script with `--apply` (it asks on writes).
+- **Consequences:**
+  - The same month's 470 live commands would have asked 3 times. A write with no backup is no longer stopped: `sync_attendance_form.py` and `tools/update_static_fields.py` take none themselves.
+  - A one-off script run through `uv` that deletes and does not say so in its name or command runs unasked, as in Ryan's other repositories.
+  - `glow/live_backups.py` still writes its records, which nothing reads: its removal is a change of its own, since every form writer's snapshot and the automatic sync call it.
+  - A worktree made before this change keeps the old gate until it takes in `main`.
+  - A revert of the pull request brings the gate back whole.

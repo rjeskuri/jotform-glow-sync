@@ -27,7 +27,7 @@ Roster changes reach Jotform automatically: sheet → `Dispatch.gs` → GitHub A
   bullets); new work is a ticket. Review against `REVIEW.md`.
 - Commits: subject ≤ 72 characters, `area: what changed`, blank line, a body that says why;
   trailers when they apply: `Plan: docs/plans/…`, `Backlog: N`, `Live: none | <what, when UTC,
-  Ryan's go>` (`.gitmessage`), and the same trailers in the pull request's Summary: landing is a
+  its backup>` (`.gitmessage`), and the same trailers in the pull request's Summary: landing is a
   squash merge, so the PR text is what reaches `main`.
 - Before `/harness:land`: `/land-checks` — the runner's next run, the privacy audit, and the
   worktree's `data/` and `backups/` (land deletes them; 2026-10-09: the only copies of 11 files).
@@ -37,10 +37,11 @@ Roster changes reach Jotform automatically: sheet → `Dispatch.gs` → GitHub A
 
 ## Things Claude gets wrong
 1. Live writes (`--apply`, `--rehearse`, `clasp push`, the sync's GitHub switches, Salesforce
-   writes and deploys) pass `.claude/hooks/live_gate.sh`. A write whose backup from today is on
-   record runs automatically, logged and notified. Deletes, `--prune` and a write without its
-   backup still ask Ryan, and are refused where no prompt can show. It is a seatbelt: it misses
-   the connectors and a write through another program.
+   writes and deploys) run without a prompt: dry run, back up what you will write, apply, read
+   back. Nothing checks the backup; `sync_attendance_form.py`, `update_static_fields.py` and raw
+   `sf` take none. Deletes (`--prune`, `--remove`, contact merges) and secrets ask Ryan: the `ask`
+   rules in `.claude/settings.json`, which see the command's text only. Name a one-off that deletes
+   `delete_<what>.py`; a delete no rule can see (an Apex or request file) needs his yes first.
 2. The API key comes from `.env` / the environment, never a command line (command lines land in
    `.claude/settings.local.json` and transcripts — that leaked a key once).
 3. The sync rewrites ALL conditions on every run, so anything added to a form by hand is wiped:
@@ -68,6 +69,5 @@ Roster changes reach Jotform automatically: sheet → `Dispatch.gs` → GitHub A
 11. Node 18 + clasp 2.4.2 are pinned. A new Google service in a `.gs` file adds an OAuth scope, and
     until the owner re-authorizes, the form-submit trigger FAILS HARD (`make gs` fails on a 9th
     service). Push, rollback and its floors: `.claude/skills/deploy-appsscript/SKILL.md`.
-12. Salesforce: VPN off before any `sf` call (it freezes the user): `scripts/vpn_check.sh` as its own
-    call. One live command per call, no `cd`, probe, `.env` or `X=` in front (salesforce skill).
+12. Salesforce: VPN off before any `sf` call (it freezes the user): `scripts/vpn_check.sh` first.
     Writes: rule 1, subagents' too (merges ask); connector's: main session, Ryan's go; 1 record/call.

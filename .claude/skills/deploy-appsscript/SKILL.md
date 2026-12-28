@@ -30,17 +30,16 @@ e-mail and the GLOW menu: a bad push stops them. Detail lives in RUNBOOK "Apps S
 5. **A quiet moment.** Ask Ryan: no other rollout running (a sync apply, a Salesforce deploy), no
    Club Roster Form response or problem report expected in the next minutes.
 6. **Push.** Ryan's word on step 5 comes before running it. `nvm use 18` (the script refuses any
-   other Node; clasp 2.4.2), then `npm run clasp:push` in the checkout's root (the gate checks the
-   folder it runs in), by Ryan or Claude. With step 4's checkout
-   committed, the push goes through automatically, logged and notified; anything uncommitted under
-   `appsscript/` and the gate asks (refused where no prompt can show).
+   other Node; clasp 2.4.2), then `npm run clasp:push` in the checkout's root, by Ryan or Claude. It
+   runs without a prompt and nothing checks step 4 again: never push with anything uncommitted under
+   `appsscript/`, since the commit is the rollback.
 7. **Authorize.** Ryan opens the sheet and runs a GLOW menu item (Show roster summary); if Google
    asks for authorization, he accepts at once.
 8. **Missed responses.** GLOW → Google Forms → Process any missed form responses, and read the
    preview: only responses that arrived since the push, plus earlier rows marked `retry after
    ERROR`. Anything else (held rows, responses older than 7 days): stop and follow RUNBOOK
    "Missed form responses".
-9. **Tag** (ask Ryan first; `git tag` asks anyway): `git tag appsscript-deployed-YYYY-MM-DD
+9. **Tag**: `git tag appsscript-deployed-YYYY-MM-DD
    <commit from step 4>`, `-2` for a second push the same day. It stays local until Ryan pushes it.
 10. **Report**: the commit pushed, what changed, whether authorization was needed, the preview's
     counts, the tag.
