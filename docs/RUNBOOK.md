@@ -3090,7 +3090,8 @@ record id:
 
 A rehearsal runs the merges' DML in production and then throws, so Salesforce rolls it back: it
 leaves nothing behind, but it locks the club's records and runs NPSP's triggers meanwhile, and no
-prompt stops it: pick the same quiet moment as for `--apply`. Every `--apply` and `--rehearse`
+prompt stops it: pick the same quiet moment as for `--apply`. Since 2026-12-28 a rehearsal needs no
+go (CLAUDE.md rule 1), and an `--apply` asks Ryan. Every `--apply` and `--rehearse`
 reads Jotform first (no submission in the last 10 minutes) and the regional forms afterwards
 (`merge`): put `JOTFORM_API_KEY` in `.env` or the environment, or it refuses before anything runs.
 
@@ -6490,11 +6491,11 @@ default with this project's own commands, and decides this:
   delete source`, a deploy that names its destructive changes, an HTTP `DELETE`
   (`curl`, `sf api`, `gh api`), `gh variable delete|remove`, `gh secret
   set|delete|remove` or a `PUT` on a secret through `gh api`, a Python script
-  named `delete_<what>.py`, a `uv run` whose command says `delete`, and the
-  Salesforce write connector's delete tools. In a headless run nobody can
-  answer: Claude Code refuses the command (after about two minutes), and that is
-  the run's needs-input. Ryan's own settings refuse `gh secret set|delete`
-  outright.
+  named `delete_<what>.py` (its dry run too: the rule sees the name only), a `uv
+  run` whose command says `delete`, and the Salesforce write connector's delete
+  tools. In a headless run nobody can answer: Claude Code refuses the command
+  (after about two minutes), and that is the run's needs-input. Ryan's own
+  settings refuse `gh secret set|delete` outright.
 - **The rules read the command's text only.** They do not see a delete inside an
   Apex file, a request file, a deployed folder's `destructiveChanges*.xml`, a
   script or a program's standard input. So a one-off script that deletes is

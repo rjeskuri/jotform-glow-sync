@@ -98,16 +98,18 @@ class ProjectSettings(unittest.TestCase):
         # settings allow uv whole, so through uv no check but this one sees it
         "python3 data/sf_x/delete_test_batches.py --apply", ".venv/bin/python3 data/sf_x/delete_test_batches.py --apply",
         "cd data/sf_x && python3 delete_test_batches.py --apply",
+        "python3 data/sf_x/delete_test_batches.py",                     # its dry run too: a rule sees the name only
         UV + "scratch/sheet-edit/delete_blank_row.py --apply",
         "uv run python data/sf_x/delete_test_batches.py --apply",
         UV + "-c \"urlopen(Request('https://api.jotform.com/submission/1', method='DELETE'))\"",
         # the sync's switches
         "gh variable delete SF_SYNC", "gh variable remove AUTO_SYNC_APPLY", "gh -R o/r variable delete SF_SYNC",
-        "gh variable -R o/r delete SF_SYNC",
+        "gh variable -R o/r delete SF_SYNC", "gh -R o/r variable remove SF_SYNC",
     ]
-    # gh takes its -R before or after "secret"; the API sets one with a PUT
+    # gh takes its -R before "secret" and after it; the API sets one with a PUT
     SECRETS = ["gh secret set JOTFORM_API_KEY", "gh secret delete GLOW_SA_JSON", "gh secret remove GLOW_SA_JSON",
-               "gh -R o/r secret set GLOW_SA_JSON", "gh -R o/r secret remove GLOW_SA_JSON",
+               "gh -R o/r secret set GLOW_SA_JSON", "gh -R o/r secret delete GLOW_SA_JSON",
+               "gh -R o/r secret remove GLOW_SA_JSON",
                "gh secret -R o/r set GLOW_SA_JSON", "gh secret --repo o/r delete GLOW_SA_JSON",
                "gh api -X PUT repos/o/r/actions/secrets/GLOW_SA_JSON --input body.json",
                "gh api repos/o/r/actions/secrets/GLOW_SA_JSON --method PUT --input body.json"]
@@ -118,9 +120,11 @@ class ProjectSettings(unittest.TestCase):
         "Bash(*sf_dupes* merge *--apply*)", "Bash(*sf_dupes* cleanup *--apply*)",
         "Bash(*python* *delete_*.py*)", "Bash(uv *run *delete*)", "Bash(uv *run *DELETE*)", "Bash(curl *DELETE*)",
         "Bash(gh api *DELETE*)", "Bash(sf data delete:*)", "Bash(sf project delete source:*)",
-        "Bash(sf project deploy *destructive*)", "Bash(sf api *DELETE*)", "Bash(gh *variable *delete *)",
-        "Bash(gh *variable *remove *)", "Bash(gh *secret *set *)", "Bash(gh *secret *delete *)",
-        "Bash(gh *secret *remove *)", "Bash(gh api *PUT*secrets/*)", "Bash(gh api *secrets/*PUT*)",
+        "Bash(sf project deploy *destructive*)", "Bash(sf api *DELETE*)", "Bash(gh variable *delete *)",
+        "Bash(gh variable *remove *)", "Bash(gh secret *set *)", "Bash(gh secret *delete *)", "Bash(gh secret *remove *)",
+        "Bash(gh -* variable *delete *)", "Bash(gh -* variable *remove *)", "Bash(gh -* secret *set *)",
+        "Bash(gh -* secret *delete *)", "Bash(gh -* secret *remove *)", "Bash(gh api *PUT*secrets/*)",
+        "Bash(gh api *secrets/*PUT*)",
         "mcp__claude_ai_Global_Glow_Full_Access__delete*"]
 
     def test_every_delete_and_every_change_of_a_secret_asks(self):
@@ -190,6 +194,9 @@ class ProjectSettings(unittest.TestCase):
              "gh run list", "gh variable list", "gh variable get SF_SYNC -R o/r", "gh secret list", "gh secret -R o/r list",
              "gh api repos/o/r/actions/secrets", "gh workflow view auto-sync.yml",
              "gh pr create --title x --body-file -", "gh issue comment 36 --body x", "harness-board show 36 --markdown",
+             # text that only speaks of a secret or a variable
+             "gh issue comment 36 --body 'The secret GLOW_SA_JSON is set on GitHub'",
+             "gh pr edit 36 --body 'The variable SF_SYNC: delete it later'",
              "sf org list", "sf project retrieve start -m ApexClass:GlowSync",
              "sf api request rest /services/data/v60.0/analytics/dashboards/01Z5g000000AbCdEAF/status -o glow",
              "sf project deploy report --job-id 0Af000000000001",
@@ -278,12 +285,13 @@ class ProjectSettings(unittest.TestCase):
         self.assertEqual(sorted(self.settings), ["$schema", "env", "hooks", "permissions"])
         self.assertEqual(sorted(self.permissions), ["allow", "ask", "deny"])
         self.assertEqual(self.permissions["deny"], self.DENY)
-        env = self.settings["env"]
-        self.assertEqual(sorted(env), ["CLAUDE_VERIFY_CMD", "CLAUDE_VERIFY_TIMEOUT", "HARNESS_SENSITIVE_PATHS", "HARNESS_TEST_CMD",
-                                       "HARNESS_ULTRAREVIEW", "HARNESS_WORKTREE_SETUP"])
-        self.assertEqual(env["CLAUDE_VERIFY_CMD"], "scripts/verify.sh")
-        self.assertEqual(env["CLAUDE_VERIFY_TIMEOUT"], "600")           # the whole suite, on a busy Mac too
-        self.assertEqual(env["HARNESS_ULTRAREVIEW"], "off")             # it bills usage credits (2026-10-26)
+        # (HARNESS_SENSITIVE_PATHS: test_the_harness_sensitive_paths_agree_with_the_read_rules)
+        self.assertEqual({k: v for k, v in self.settings["env"].items() if k != "HARNESS_SENSITIVE_PATHS"}, {
+            "CLAUDE_VERIFY_CMD": "scripts/verify.sh",
+            "CLAUDE_VERIFY_TIMEOUT": "600",                             # the whole suite, on a busy Mac too
+            "HARNESS_TEST_CMD": "scripts/harness_tests.sh {files}",
+            "HARNESS_WORKTREE_SETUP": "test -d ../../../.venv && ln -sfn ../../../.venv .venv || true",
+            "HARNESS_ULTRAREVIEW": "off"})                              # it bills usage credits (2026-10-26)
 
     # ticket #251: the VPN check a session runs as its own call before an sf command (read-only: route and
     # ifconfig) - allowed alone, so it never prompts, in a headless run neither; the rule is the whole

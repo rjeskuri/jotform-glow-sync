@@ -43,8 +43,10 @@
       "Bash(*sf_dupes* merge *--apply*)", "Bash(*sf_dupes* cleanup *--apply*)",
       "Bash(*python* *delete_*.py*)", "Bash(uv *run *delete*)", "Bash(uv *run *DELETE*)", "Bash(curl *DELETE*)", "Bash(gh api *DELETE*)",
       "Bash(sf data delete:*)", "Bash(sf project delete source:*)", "Bash(sf project deploy *destructive*)", "Bash(sf api *DELETE*)",
-      "Bash(gh *variable *delete *)", "Bash(gh *variable *remove *)",
-      "Bash(gh *secret *set *)", "Bash(gh *secret *delete *)", "Bash(gh *secret *remove *)",
+      "Bash(gh variable *delete *)", "Bash(gh variable *remove *)",
+      "Bash(gh secret *set *)", "Bash(gh secret *delete *)", "Bash(gh secret *remove *)",
+      "Bash(gh -* variable *delete *)", "Bash(gh -* variable *remove *)",
+      "Bash(gh -* secret *set *)", "Bash(gh -* secret *delete *)", "Bash(gh -* secret *remove *)",
       "Bash(gh api *PUT*secrets/*)", "Bash(gh api *secrets/*PUT*)",
       "mcp__claude_ai_Global_Glow_Full_Access__delete*"
     ],
