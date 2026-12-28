@@ -372,6 +372,7 @@ Status: open
 - Ryan decided 2026-10-06: **no extra form rule**; the Salesforce backstop is **deployed since 2026-10-07 03:22 UTC** (`docs/plans/2026-10-06-attendance-totals.md`, B): a batch with no names and no count is now `Failed` "No participants submitted" instead of Success - no rows, and it no longer blocks the club's day. It makes such a submission visible as a blank; it cannot bring back the ticked names, which stay in Jotform only.
 - Keep watching with the back-fill resolver's `q18_empty` flag on new submissions
 - 2026-12-27: five of the 2,575 reports since 3 October, each within an hour of the same club's report before it (four within five minutes), none of the 1,929 others. Two came minutes after a complete report of the same session. Three are lost sessions: one Asia club, sent 2026-10-26 (UTC), in Salesforce as `Failed` "No participants submitted" (`BATCH-001228` to `BATCH-001230`) with nobody booked; the Blank Submissions report has listed them since. Their ticks are on Jotform; the back-fill waits for Ryan's go (RUNBOOK "Back-fill of attendance into Salesforce", The whole season compared). A daily check would have shown them the next morning: ticket #170
+- 2026-12-28: the three lost sessions are in Salesforce (`BATCH-003090` to `BATCH-003092`); their three empty records were deleted first, on Ryan's yes
 
 ### 68. Gold versus retention
 
@@ -408,6 +409,7 @@ Status: open
 - Ryan's default 2026-10-06: leave them; if he wants those days open, three record deletes with his go (no rows to remove; nothing to roll back)
 - 2026-10-22: still true after #108 (a correction is merged only into a batch with rows of its own, and a blank `Success` has none): a late re-submission for those days stays `Duplicate`
 - 2026-12-27: it happened to one of the three: the blank `BATCH-000025` refused the club's re-submission of 2026-10-22 (`BATCH-001068`), so that session has nobody booked. Deleting both and sending the session waits for Ryan's go (RUNBOOK "Back-fill of attendance into Salesforce", The whole season compared). The other two days have no later report
+- 2026-12-28: `BATCH-000025` and `BATCH-001068` deleted on Ryan's yes, the session sent (`BATCH-003095`)
 
 ### 74. Club accounts for clubs on no form
 

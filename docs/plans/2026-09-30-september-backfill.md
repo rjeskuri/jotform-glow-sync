@@ -198,6 +198,9 @@ The October risk noted above is gone: a club's first big submission no longer fa
 and three of the nine dated before September, typed day first, are still on Jotform only (RUNBOOK
 "Back-fill of attendance into Salesforce", The whole season compared).
 
+2026-12-28: those 15 sessions, and four more of the season, were sent on Ryan's yes (`BATCH-003077` to
+`BATCH-003095`, 181 rows, 2 new contacts; same section).
+
 ## From the RUNBOOK (moved 2026-10-09)
 
 What `docs/RUNBOOK.md` carried for this plan until its 2026-10-09 restructure (the procedure as run, or its history), word for word (links re-pointed to this folder); the RUNBOOK keeps a stub that links here.
