@@ -56,7 +56,7 @@ and apply forms, in [docs/RUNBOOK.md](docs/RUNBOOK.md).
 | `scripts/` | The checks behind `make check`: every `.py` parses and answers `--help` (`check_py.py`), `.gs` parsing, pinned Google services and resolvable calls (`check_gs.js`), secrets and personal data (`check_secrets.py`), links (`check_docs_links.py`), quoted RUNBOOK sections and BACKLOG numbers (`check_doc_refs.py`), the plans index (`docs_index.py`); outside `make check`, `harness_tests.sh` (runs the test files a ticket names: Python by basename through `unittest discover -s test`, JS with `node`), `verify.sh` (the verify command: `make check`, then `VERIFY OK`), `capture_readonly.sh`, a GET-only capture of the audit and the sync's dry runs to diff before and after a refactor, and `vpn_check.sh` (read-only: `vpn: off` or `vpn: on <iface>`; run before any `sf` command, and by the Salesforce tools' `--vpn-off`, #251) |
 | `.githooks/` | `pre-commit` for commits made outside Claude Code (installed by `make hooks`) |
 | `Makefile` | `make check` (lint, tests, the checks above, conflict markers, the fixture), `make lint`, `make docs-index`, `make help` |
-| `.claude/` | Claude Code guardrails: hooks that block live-system writes and edits of personal data, secrets or the guardrails themselves, and scan every written file; skills for the Jotform API, the privacy policy, the live systems and Salesforce; agents |
+| `.claude/` | Claude Code guardrails: hooks that block edits of personal data, secrets or the guardrails themselves and scan every written file; permission rules that ask before a live delete; skills for the Jotform API, the privacy policy, the live systems and Salesforce; agents |
 
 ## Docs
 
@@ -67,13 +67,11 @@ intent under `docs/intent` is optional; the launch notes are in `docs/archive`).
 
 ## Safety properties
 
-- Dry run by default everywhere; `--apply` is required to write anything. In Claude Code the
-  live gate (`.claude/hooks/live_gate.sh`) lets a recognised write through automatically when
-  its backup from today is on record (`.claude/live_backups.log`), logged and notified; deletes,
-  `--prune` and a write without its backup are put to the human as an approval prompt, and
-  refused where no prompt can show (a subagent, a headless run, `bypassPermissions` or `dontAsk`
-  mode); `GLOW_LIVE_OK` no longer opens it. Salesforce writes through the session's connector are
-  not seen by it and need the human's go.
+- Dry run by default everywhere; `--apply` is required to write anything. In Claude Code a
+  live write runs without a prompt; deletes (`--prune` among them) and changes of a secret are put
+  to the human as an approval prompt by the `ask` rules in `.claude/settings.json`, and refused in
+  a headless run, where nobody can answer. Salesforce writes through the session's connector need
+  the human's go.
 - A snapshot before every live write, stamped to the second (`backups/<form>/`): the runner
   and most writers take their own; by hand, `backup_forms.py --form` before the sync or
   `update_static_fields.py`. The translation writers save the whole store before a POST

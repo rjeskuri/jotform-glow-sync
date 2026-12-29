@@ -36,8 +36,8 @@ conflict markers, fixture freshness.
    the region vocabulary exactly.
 5. **Compliance with the ticket** — every Definition-of-done line holds; the files touched are the
    ones the ticket's Outline and Context name, and anything else is named and justified in the PR;
-   for a live rollout, a plan with Rollout and Rollback exists, and no live step ran without
-   Ryan's go (`Live:`); new decisions are dated sections in `docs/DECISIONS.md`; the PR title is
+   for a live rollout, a plan with Rollout and Rollback exists, each live step names its
+   backup (`Live:`), and no live delete ran without Ryan's go; new decisions are dated sections in `docs/DECISIONS.md`; the PR title is
    at most 72 characters and its Summary carries the trailers that apply (CLAUDE.md, Conventions).
 
 ## Severity

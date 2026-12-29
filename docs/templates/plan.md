@@ -11,7 +11,7 @@ intent: <Ryan's ask in his words, with its date> | docs/intent/YYYY-MM-DD-<slug>
 # Plan: <feature name>
 
 <!-- Kept beside the ticket when its change has a live rollout (CLAUDE.md, Conventions); new work
-     is a ticket. When it is done: a Result (what ran, with Ryan's go, and how it was verified), the
+     is a ticket. When it is done: a Result (what ran, its backup, and how it was verified), the
      status and `done:`, then `make docs-index`. -->
 
 ## Rollout (live)
@@ -22,10 +22,8 @@ intent: <Ryan's ask in his words, with its date> | docs/intent/YYYY-MM-DD-<slug>
      than the sync (translations, builder edits); and the read-back after the runner's run (each
      region's SyncLog row `applied`, `form_status.py` CLEAN per form). No step sets
      `AUTO_SYNC_APPLY`.
-     A step whose backup from today is on record runs automatically through the live gate, logged
-     and notified (RUNBOOK "Live gate (Claude Code)", DECISIONS 2026-10-26). A step that deletes,
-     and `--prune`, still asks Ryan in the session; so does a step whose backup is missing, or
-     whose tool the gate does not list: mark those steps "on Ryan's go". -->
+     A write runs without a prompt, so each step names its backup (CLAUDE.md rule 1). A step that
+     deletes, and `--prune`, asks Ryan in the session: mark it "on Ryan's go". -->
 1. <live step: the backup first (`backup_forms.py --form <id>`, `sheets_client.py export`, a
    committed `appsscript/`, the plan's `before/` retrieve), the command, and the read-back that
    proves it>
@@ -44,4 +42,4 @@ rollback ends>
 <exact commands and the healthy lines expected; `make check` output pasted when done>
 
 ## Result
-<what ran and when (UTC), with Ryan's go, and how it was verified; filled in when done>
+<what ran and when (UTC), its backup (a delete: Ryan's go), and how it was verified; filled in when done>

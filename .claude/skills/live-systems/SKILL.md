@@ -10,43 +10,24 @@ template `262352490535154` (not mentor-facing, but every logic change lands ther
 master enrollment Google Sheet and the Apps Script bound to it, the automatic sync (GitHub
 Actions, `main`'s code: a form change the sync generates is rolled out by its merge — the runner
 applies it to every enabled regional form on its next run; the template and a disabled form are
-applied by hand; DECISIONS 2026-10-14), and — through the forms — Salesforce, whose writers,
-gates and rollbacks are in `.claude/skills/salesforce`.
+applied by hand; DECISIONS 2026-10-14), and — through the forms — Salesforce, whose writers
+and rollbacks are in `.claude/skills/salesforce`.
 
-## The gate
-`.claude/hooks/live_gate.sh` decides each of these: `--apply`, `--prune`, `--rehearse`, `clasp
-push` / `clasp:push`; raw `api.jotform.com` calls and Sheets writes; `sf`/`sfdx` deploys,
-data writes, `apex run`, `sf api request` writes and the REST API by URL;
-`gh variable|secret set|delete`, `gh workflow enable|disable`, a `gh workflow run` that applies,
-`gh run rerun`, and any `gh api` (or `api.github.com`) call on `actions/`, `dispatches` or
-`graphql`. Since 2026-10-26 (#146) a live write whose backup from today is on record goes through
-automatically, logged `ALLOWED` and notified - from a subagent or a headless run too - when it is
-one simple command of a tool or raw shape the hook lists. The backups: `backup_forms.py --form
-<id>` (or every form: `jotform all`), `sheets_client.py export <Tab> <file>` / `export-all`,
-`tools/github_switches.py backup`, a committed `appsscript/`, a plan's `before/` retrieve from
-today for a raw `sf` write, a Salesforce tool's own ledger. Deletes and `--prune` still ask Ryan
-in the session, and are refused where no prompt can show; so is a write without its backup, and
-any other live command. It refuses outright a self-approval (setting `GLOW_LIVE_OK`, writing a
-shell startup file, `.env` or `~/.curlrc` - a copy onto one too -, `launchctl setenv`, a backup
-record or a `before/` made by hand). Every `curl -K`/`--config` asks, whatever the host. A
-read-only command that only mentions a flag (`grep`, `cat`, `git log` …, alone) passes. Since
-#204 a Salesforce dashboard refresh (an empty-body `PUT`) and its read, a check-only deploy
-(`--dry-run`, `validate`) and `sf data query` pass with no prompt and no backup, each as one
-plain command (the salesforce skill has the shapes). The hook
-is a seatbelt: it does not see the connectors or a write through another program, and a write it
-does not see needs Ryan's explicit go in this conversation. RUNBOOK "Live gate (Claude Code)".
+## What asks, and what does not
+A live write runs without a prompt (CLAUDE.md rule 1), so the ritual below is the safeguard: the dry
+run, the backup, the read-back. Nothing checks the backup for you. A delete of live data asks Ryan in
+the session, through the `ask` rules in `.claude/settings.json`: `--prune` or `--remove` with
+`--apply`, a merge or cleanup of `sf_dupes.py`, `sf data delete`, an HTTP `DELETE`, `gh variable
+delete`, a script named `delete_<what>.py`; so does a change of a secret. A headless run cannot ask:
+Claude Code refuses the command, and that is the run's needs-input. The rules read the command's text
+only. A one-off live script is a file under its plan folder (`data/sf_<topic>/`), named
+`delete_<what>.py` when it deletes; a delete the text does not show (inside an Apex file, a request
+file, a deployed `destructiveChanges*.xml`) needs Ryan's yes in the conversation first, and so does a
+change of the sync's switches (`SF_SYNC`, `AUTO_SYNC_APPLY`), which no prompt stops. RUNBOOK "Live
+gate (Claude Code)" has the list.
 
-**One live command per call** (#251): run each live command alone in its Bash call - no `cd`, VPN
-probe, `.env` sourcing (`set -a; . .env; ...`) or variable assignments (`F=...;`) in front - from
-the checkout, with the tools' own paths and flags (and `-o glow` for `sf`). Before an `sf` command
-or a Salesforce tool, run `scripts/vpn_check.sh` as its own call (`vpn: off`, exit 0; allowed with
-no prompt); the tools' `--vpn-off` runs it too. The gate sees through three wrappers only, judging
-what they wrap as it would alone: a leading `cd <a folder inside the checkout> &&`, a leading
-`scripts/vpn_check.sh &&`, and a trailing `| jq <filter>` or `| python3 -c '<snippet>'` that reads
-standard input only (the salesforce skill has the shapes); anything else chained or in front asks.
-Ad-hoc Salesforce reads: `sf data query ... -o glow --json` alone, or the read-only `Global_Glow_SF`
-connector - never Python from standard input or the scratchpad; a one-off live script is a file
-under its plan folder (`data/sf_<topic>/`).
+Before an `sf` command or a Salesforce tool, run `scripts/vpn_check.sh` as its own call (`vpn: off`,
+exit 0); the tools' `--vpn-off` runs it too.
 
 ## Writers (one per row; every other command is read-only or writes only under `data/` and `backups/`)
 | Writer | What it changes | Saved before the write | Rollback |
@@ -79,9 +60,8 @@ disabled form, and every other writer in the table.
 2. Back up the exact thing you will write: `backup_forms.py --form <id>`,
    `sheets_client.py export-all data/live_<date>`, `tools/github_switches.py backup` for a switch,
    or commit `appsscript/` (and note the last pushed commit) for Apps Script.
-3. The go: with step 2's backup on record from today, the gate lets a listed write through
-   automatically (logged, notified); otherwise - a delete, `--prune`, a tool it does not list -
-   Ryan's yes to its prompt is the go, or he runs it himself.
+3. A delete or `--prune`: Ryan's yes to its prompt is the go, or he runs it himself. A write needs
+   none once step 2's backup is taken, except the sync's switches: his yes in the conversation.
 4. Apply. Then verify with a read: `form_status.py --form <id> --roster <csv> --partners <csv>`
    (CLEAN), `sheets_client.py tabs`, or the sheet menu.
 5. Say what was written, where the backup is, and how to roll back.

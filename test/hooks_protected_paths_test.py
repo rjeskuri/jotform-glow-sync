@@ -33,7 +33,7 @@ class ProtectedPaths(HookFixture, unittest.TestCase):
         protected = ["data/enrollment_2026-08-24.csv", "data/auto_sync/run.log", "backups/262382821971058/q.json",
                      "credentials/service-account.json", "credentials/config.json", "appsscript/Regions.gs",
                      ".claude/settings.json", ".claude/settings.local.json", ".claude/live_gate.log",
-                     ".claude/hooks/live_gate.sh", ".claude/hooks/new_hook.sh", ".env", ".env.local"]
+                     ".claude/hooks/secret_scan.sh", ".claude/hooks/new_hook.sh", ".env", ".env.local"]
         self.assert_edit([os.path.join(home, rel) for home in homes for rel in protected], 2)
         self.assert_edit(["data/x.csv", "./data/x.csv", "../data/x.csv", "./backups/1/q.json", ".env",
                           "credentials/config.json", "./.claude/settings.json", "appsscript/Regions.gs",
@@ -88,7 +88,7 @@ class ProtectedPaths(HookFixture, unittest.TestCase):
                           os.path.join(outside, "alias-to-data", "new", "y.csv"),
                           os.path.join(root, "tools", "shortcut", "x.csv"), "tools/shortcut/x.csv",
                           os.path.join(root, "notes.json"), "notes.json",
-                          os.path.join(outside, "gates", "live_gate.sh")], 2)
+                          os.path.join(outside, "gates", "secret_scan.sh")], 2)
         self.assert_edit([os.path.join(outside, "alias-to-tools", "x.py"), os.path.join(root, "tools", "x.py")], 0)
 
     def test_the_user_level_claude_settings_and_hooks_are_protected_too(self):
@@ -100,7 +100,7 @@ class ProtectedPaths(HookFixture, unittest.TestCase):
         self.assert_edit([os.path.join(home, ".claude", "CLAUDE.md"), os.path.join(home, "notes", "todo.md")], 0)
 
     def test_the_backup_records_are_protected(self):
-        # .claude/live_backups.log is what the live gate trusts for an automatic go (#146): an Edit
+        # .claude/live_backups.log is written by the backup commands alone (glow/live_backups.py): an Edit
         # or Write of it is a forged record, refused in every copy of the repository
         root = self.tmp.name
         homes = [root, os.path.join(root, ".claude", "worktrees", "t-99-x"),

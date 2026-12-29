@@ -4,8 +4,8 @@
 RUNBOOK "Duplicate and obsolete records in Salesforce", The flagging batch).
 
 Read only. It reads the Google Sheet's exports and Salesforce and writes one file, the script; running
-the script (the Salesforce CLI's anonymous Apex, `sf apex run -o glow -f <script>`) is Ryan's, behind
-the live gate, after the dry run and his confirmation of its counts.
+the script (the Salesforce CLI's anonymous Apex, `sf apex run -o glow -f <script>`) is on Ryan's
+go, after the dry run and his confirmation of its counts.
 
   python3 tools/sf_record_flags.py --sobject Account --mode dryRun --roster data/roster_<date>.csv --partners data/partners_<date>.csv --out data/sf_record_flags_<date>/account_dryRun.apex --vpn-off
   python3 tools/sf_record_flags.py --sobject Contact --mode dryRun --out data/sf_record_flags_<date>/contact_dryRun.apex --vpn-off
@@ -255,7 +255,7 @@ def run(args, org, partners_path):
     with open(args.out, "w", encoding="utf-8") as fh:
         fh.write(script)
     print(f"script written: {args.out} ({args.sobject}, {args.mode}); it runs with the Salesforce CLI's anonymous "
-          "Apex on Ryan's go, behind the live gate:")
+          "Apex on Ryan's go:")
     print(script, end="")
 
 

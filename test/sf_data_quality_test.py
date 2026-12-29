@@ -2045,9 +2045,8 @@ class RecordFlagBatchDocs(unittest.TestCase):
         """What an offline test can check of a live run is the record's structure and consistency, never that
         the run happened: no test here, and nothing else in the repository, can tell a real run from a
         fabricated one - a run sentence, counts and ids can all be typed, and the id suffix only makes a typed
-        id cost a computation. The gate against a fabricated run is procedural: the run is made on Ryan's go
-        through the live gate, which a subagent or a headless run cannot answer, and Ryan lands the pull
-        request having seen the run. What this test pins: the section says the batch ran, on what day and at
+        id cost a computation. The gate against a fabricated run is procedural: the run is made on Ryan's go in
+        the conversation, and Ryan lands the pull request having seen the run. What this test pins: the section says the batch ran, on what day and at
         what time (`HH:MM UTC` beside the date), each object's run with its own 18-character AsyncApexJob id
         (`707…`, Salesforce's case-safe suffix checked) in a sentence with the date and the time, and a count
         for each flag on each object equal to the plan's `## Result` read-back's - which carries per object and

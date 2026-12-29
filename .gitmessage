@@ -2,12 +2,12 @@
 
 #----------------------------------------------------------------------|
 # Subject: area: what changed - at most 72 characters (the | above is
-# column 72), e.g. "live_gate: gate gh variable set". A blank line, then
+# column 72), e.g. "auto_sync: retry a 504 once". A blank line, then
 # the body: why the change, what a reader of `git log` needs, wrapped at
 # 72. Last, the trailers that apply, one per line:
 #
 # Plan: docs/plans/YYYY-MM-DD-<slug>.md
 # Backlog: N
-# Live: none | <what was written, when (UTC), Ryan's go>
+# Live: none | <what was written, when (UTC), its backup>
 #
 # Lines starting with # are dropped. Installed by `make hooks`.
