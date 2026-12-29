@@ -6219,18 +6219,27 @@ ledger: `data/backfill_2026-12/`.
 **The whole season compared, 2026-12-27.** All 3,126 reports sent since 1 September, resolved offline
 from the day's fetch: the different girls ticked per club and day against the `Attendance__c` rows.
 2,782 of 2,827 club days are equal. The others are reports set aside by decision, a second module on
-one day, dates typed wrong, and **19 sessions that are on Jotform only (181 rows)**:
+one day, dates typed wrong, and **19 sessions that were on Jotform only (181 rows; sent 2026-12-28)**:
 - 12 of the five pilot clubs, September, held since 2 October because the spelling of the pilot's
   contacts was unknown. All but four of their ticks are girls whom later reports of the same club,
   already in Salesforce, name with the same spelling.
 - 3 typed 2026-06-09 for 6 September and skipped in October as `date_before_september`.
-- 4 whose day holds only empty records: three reports that arrived without names (BACKLOG 65) and a
+- 4 whose day held only empty records: three reports that arrived without names (BACKLOG 65) and a
   late re-submission behind a legacy blank (BACKLOG 73). This tool never adds to a day with any
-  batch, so those five empty records go first.
-They wait for Ryan's go; the answers are in `data/backfill_2026-09b/decisions.csv`, and a rehearsal
-plans exactly these 19. Three more reports need their date from the club (`BATCH-001064`,
-`BATCH-002226`, `BATCH-002871`). Compare the girls, not only the batches: a batch can be there with
-nobody in it.
+  batch, so those five empty records were deleted first, on Ryan's yes (`BATCH-000025`,
+  `BATCH-001068`, `BATCH-001228` to `BATCH-001230`: 0 attendance rows). Salesforce's Recycle Bin
+  keeps them 15 days, restored by hand in Salesforce only; do not restore `BATCH-000025`: as the
+  day's oldest `Success` batch it would block later corrections.
+
+Sent 2026-12-28 on Ryan's yes: `BATCH-003077` to `BATCH-003095`, 181 rows, 2 new contacts, read back
+(every batch's rows equal its girls; `sf_girls_present.py check` differ 0). Ledgers:
+`data/backfill_2026-09c/` (Latin America) and `data/backfill_2026-09b/` (Africa, Asia). Two folders,
+because the resolver stops at a ticked roster that is retired since (San Carlos, question 120: the
+sync's plan leaves retired rosters out). Until that is changed, take the region apart with `--region`
+and a `--since` after its last such report, in a folder of its own.
+
+Three more reports need their date from the club (`BATCH-001064`, `BATCH-002226`, `BATCH-002871`).
+Compare the girls, not only the batches: a batch can be there with nobody in it.
 
 A special event (`Special Event - <type>`, any type `glow.sync.is_special_event` accepts, one no longer
 on the forms included) has no session week by design: its session with a blank week is sent with
