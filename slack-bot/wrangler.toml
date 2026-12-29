@@ -1,0 +1,15 @@
+name = "gc-bot-slack-inbox"
+main = "src/worker.mjs"
+compatibility_date = "2026-10-01"
+
+# Non-secret configuration. Secrets are set with `npx wrangler secret put`:
+#   SLACK_SIGNING_SECRET, SLACK_BOT_TOKEN, GEMINI_API_KEY, GITHUB_TOKEN
+[vars]
+GITHUB_REPO = "rjeskuri/jotform-glow-sync"
+# Replace with the issue number of your pinned "Slack Inbox" issue before deploy
+GITHUB_ISSUE_NUMBER = ""
+# Replace with the single Slack channel ID (e.g. C0123456789) where @GC-Bot listens
+ALLOWED_CHANNEL_ID = ""
+GEMINI_MODEL = "gemini-2.5-flash"
+# Optional fallback if chat.getPermalink is unavailable (e.g. https://your-team.slack.com)
+SLACK_WORKSPACE_URL = ""
