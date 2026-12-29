@@ -48,7 +48,7 @@ function jsonResponse(obj, status = 200) {
     SLACK_SIGNING_SECRET: SIGNING_KEY,
     SLACK_BOT_TOKEN: 'fixture-bot-token',
     GEMINI_API_KEY: 'fixture-gemini-key',
-    GEMINI_MODEL: 'gemini-2.5-flash',
+    GEMINI_MODEL: 'gemini-flash-latest',
     GITHUB_TOKEN: 'fixture-gh-token',
     GITHUB_REPO: 'example-org/jotform-glow-sync',
     GITHUB_ISSUE_NUMBER: '302',

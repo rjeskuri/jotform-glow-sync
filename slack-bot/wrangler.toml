@@ -10,6 +10,6 @@ GITHUB_REPO = "rjeskuri/jotform-glow-sync"
 GITHUB_ISSUE_NUMBER = "304"
 # Replace with the single Slack channel ID (e.g. C0123456789) where @GC-Bot listens
 ALLOWED_CHANNEL_ID = "C0C1T59HRDK"
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-flash-latest"
 # Optional fallback if chat.getPermalink is unavailable (e.g. https://your-team.slack.com)
 SLACK_WORKSPACE_URL = ""

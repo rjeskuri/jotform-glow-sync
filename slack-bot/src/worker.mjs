@@ -21,7 +21,7 @@ const GITHUB_API_BASE = 'https://api.github.com';
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MAX_SIGNATURE_AGE_SECONDS = 300;
 const MAX_ISSUE_BODY_CHARS = 60000;
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
 
 const SYSTEM_PROMPT = [
   'You triage incoming Slack requests for Global G.L.O.W. tooling (Jotform attendance forms,',
@@ -307,7 +307,8 @@ export async function classifyWithGemini(redactedPrompt, env, deps) {
   });
 
   if (!res.ok) {
-    throw new Error(`Gemini API ${res.status}`);
+    const errText = (await res.text().catch(() => '')).slice(0, 200);
+    throw new Error(`Gemini API ${res.status}${errText ? `: ${errText}` : ''}`);
   }
   const data = await res.json();
   const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
