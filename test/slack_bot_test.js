@@ -2,8 +2,8 @@
 /**
  * Offline tests for slack-bot/src/worker.mjs (@GC-Bot Cloudflare Worker).
  * Exercises signature verification, channel allowlisting, PII redaction,
- * GitHub Issue checklist updates, idempotency, overflow comments, and fallback
- * behavior using mocked fetch() — zero network calls.
+ * multi-item splitting, full detail comments, checklist updates, idempotency,
+ * 503 model failover, overflow handling, and fallback behavior using mocked fetch().
  */
 const nodeCrypto = require('node:crypto');
 const { check, finish } = require('./helpers/js/check');
@@ -48,10 +48,11 @@ function jsonResponse(obj, status = 200) {
     SLACK_SIGNING_SECRET: SIGNING_KEY,
     SLACK_BOT_TOKEN: 'fixture-bot-token',
     GEMINI_API_KEY: 'fixture-gemini-key',
-    GEMINI_MODEL: 'gemini-flash-latest',
+    GEMINI_MODEL: 'gemini-flash-lite-latest',
+    GEMINI_FALLBACK_MODEL: 'gemini-flash-latest',
     GITHUB_TOKEN: 'fixture-gh-token',
     GITHUB_REPO: 'example-org/jotform-glow-sync',
-    GITHUB_ISSUE_NUMBER: '302',
+    GITHUB_ISSUE_NUMBER: '304',
     ALLOWED_CHANNEL_ID: 'C0ALLOWED01',
     SLACK_WORKSPACE_URL: 'https://example-team.slack.com',
   };
@@ -88,6 +89,8 @@ function jsonResponse(obj, status = 200) {
   check('cleanMentionText strips bot mention and slack links',
         mod.cleanMentionText('<@U0BOT123>  check <https://example.org/f|the form>  now') ===
         'check the form (https://example.org/f) now');
+  check('cleanMentionText preserves line breaks when requested',
+        mod.cleanMentionText('<@U0BOT123> Line 1\n\nLine 2', { preserveNewlines: true }) === 'Line 1\n\nLine 2');
 
   const fakeGoogleKey = 'AIza' + 'A'.repeat(35);
   const samplePii = `Check DEMOCLUB-SAMPLE-001 and staff@example.org or 555-234-5678 with ${fakeGoogleKey}`;
@@ -111,15 +114,16 @@ function jsonResponse(obj, status = 200) {
     category: 'ops-check',
     area: 'salesforce',
     summary: 'Check Africa Salesforce form mapping',
-    notes: 'Verify Q5 club name field',
+    commentUrl: 'https://github.com/example-org/jotform-glow-sync/issues/304#issuecomment-10',
     permalink: 'https://example-team.slack.com/archives/C0ALLOWED01/p1735477200000100',
     channel: 'C0ALLOWED01',
     ts: '1735477200.000100',
   });
   const bodyWithSections = 'Intro text\n\n## Open\n\n- [ ] existing item\n\n## Done\n\n- [x] old item\n';
   const inserted = mod.insertInboxLine(bodyWithSections, line1, marker1);
-  check('insertInboxLine inserts under ## Open above ## Done',
+  check('insertInboxLine inserts under ## Open above ## Done with details + Slack links',
         !inserted.duplicate && !inserted.overflow &&
+        inserted.body.includes('([details](https://github.com/example-org/jotform-glow-sync/issues/304#issuecomment-10) · [Slack](https://example-team.slack.com/archives/C0ALLOWED01/p1735477200000100))') &&
         inserted.body.indexOf(line1) > inserted.body.indexOf('## Open') &&
         inserted.body.indexOf(line1) < inserted.body.indexOf('## Done'),
         inserted.body);
@@ -186,9 +190,11 @@ function jsonResponse(obj, status = 200) {
   );
   check('empty ALLOWED_CHANNEL_ID fails closed', emptyAllowRes.status === 200 && calls.length === 0);
 
-  // 5. Full end-to-end mention flow (thread context -> Gemini -> GitHub PATCH -> Slack reply + reaction)
+  // 5. Full end-to-end multi-item mention flow:
+  //    thread context -> Gemini (2 items + redacted_full_text) -> GitHub detail comment -> GitHub PATCH -> Slack reply + reaction
   const e2eCalls = [];
   let issueBody = '## Open\n\n- [ ] earlier item\n';
+  let postedCommentBody = '';
   const e2eWorker = mod.createWorker({
     crypto: webCrypto,
     now: () => NOW_MS,
@@ -199,7 +205,7 @@ function jsonResponse(obj, status = 200) {
           ok: true,
           messages: [
             { ts: '1735477100.000010', text: 'Seeing a mismatch on the Kenya Salesforce form for staff@example.org' },
-            { ts: '1735477200.000200', text: '<@U0BOT123> can you check this Salesforce form?' },
+            { ts: '1735477200.000200', text: '<@U0BOT123> 1) check Kenya SF form\n2) add validation for blank regions' },
           ],
         });
       }
@@ -212,10 +218,21 @@ function jsonResponse(obj, status = 200) {
             content: {
               parts: [{
                 text: JSON.stringify({
-                  category: 'ops-check',
-                  area: 'salesforce',
-                  summary: 'Check Kenya Salesforce form mismatch',
-                  notes: 'Inspect field mapping for the Kenya form',
+                  items: [
+                    {
+                      category: 'ops-check',
+                      area: 'salesforce',
+                      summary: 'Check Kenya Salesforce form mismatch',
+                      details: 'Inspect field mapping for the Kenya form and verify November submissions.',
+                    },
+                    {
+                      category: 'code',
+                      area: 'roster',
+                      summary: 'Add validation for blank regions',
+                      details: 'Flag blank regions early before sync runs.',
+                    },
+                  ],
+                  redacted_full_text: 'Thread context:\nSeeing a mismatch on the Kenya Salesforce form for [redacted-email]\n\nLatest mention:\n1) check Kenya SF form\n2) add validation for blank regions',
                   contained_pii: true,
                 }),
               }],
@@ -223,12 +240,16 @@ function jsonResponse(obj, status = 200) {
           }],
         });
       }
-      if (url.endsWith('/issues/302') && (opts.method || 'GET') === 'GET') {
-        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: issueBody });
+      if (url.endsWith('/issues/304') && (opts.method || 'GET') === 'GET') {
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304', body: issueBody });
       }
-      if (url.endsWith('/issues/302') && opts.method === 'PATCH') {
+      if (url.endsWith('/issues/304/comments') && opts.method === 'POST') {
+        postedCommentBody = JSON.parse(opts.body).body;
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304#issuecomment-42' });
+      }
+      if (url.endsWith('/issues/304') && opts.method === 'PATCH') {
         issueBody = JSON.parse(opts.body).body;
-        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: issueBody });
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304', body: issueBody });
       }
       return jsonResponse({ ok: true });
     },
@@ -243,7 +264,7 @@ function jsonResponse(obj, status = 200) {
         channel: 'C0ALLOWED01',
         ts: '1735477200.000200',
         thread_ts: '1735477100.000010',
-        text: '<@U0BOT123> can you check this Salesforce form?',
+        text: '<@U0BOT123> 1) check Kenya SF form\n2) add validation for blank regions',
       },
     }, { secret: SIGNING_KEY, timestamp: NOW_SEC }),
     baseEnv,
@@ -263,34 +284,78 @@ function jsonResponse(obj, status = 200) {
         !geminiCall.body.includes('staff@example.org') &&
         geminiCall.body.includes('[redacted-email]'));
 
-  check('GitHub issue body now includes categorized ops-check line and slack marker',
-        issueBody.includes('- [ ] 2026-12-29 **[ops-check]** (salesforce) Check Kenya Salesforce form mismatch') &&
-        issueBody.includes('<!-- slack:C0ALLOWED01:1735477200.000200 -->'),
+  check('detail comment includes structured items and collapsible full redacted text',
+        postedCommentBody.includes('**[ops-check]** (salesforce) Check Kenya Salesforce form mismatch') &&
+        postedCommentBody.includes('**[code]** (roster) Add validation for blank regions') &&
+        postedCommentBody.includes('<summary>Full redacted Slack text</summary>') &&
+        postedCommentBody.includes('> 1) check Kenya SF form') &&
+        !postedCommentBody.includes('staff@example.org'),
+        postedCommentBody);
+
+  check('GitHub issue body splits multi-item mention into 2 checkboxes linked to detail comment',
+        issueBody.includes('- [ ] 2026-12-29 **[ops-check]** (salesforce) Check Kenya Salesforce form mismatch ([details](https://github.com/example-org/jotform-glow-sync/issues/304#issuecomment-42) · [Slack](https://example-team.slack.com/archives/C0ALLOWED01/p1735477200000200)) <!-- slack:C0ALLOWED01:1735477200.000200 -->') &&
+        issueBody.includes('- [ ] 2026-12-29 **[code]** (roster) Add validation for blank regions ([details](https://github.com/example-org/jotform-glow-sync/issues/304#issuecomment-42) · [Slack](https://example-team.slack.com/archives/C0ALLOWED01/p1735477200000200)) <!-- slack:C0ALLOWED01:1735477200.000200:2 -->'),
         issueBody);
 
   const slackReply = e2eCalls.find((c) => c.url.includes('chat.postMessage'));
   const slackReact = e2eCalls.find((c) => c.url.includes('reactions.add'));
-  check('Slack receives checkmark reaction and thread confirmation with PII reminder',
+  check('Slack receives checkmark reaction and multi-item reply linking to detail comment',
         Boolean(slackReact) &&
         Boolean(slackReply) &&
         JSON.parse(slackReply.body).thread_ts === '1735477100.000010' &&
-        JSON.parse(slackReply.body).text.includes('*[ops-check]*') &&
+        JSON.parse(slackReply.body).text.includes('Logged 2 items:') &&
+        JSON.parse(slackReply.body).text.includes('issues/304#issuecomment-42') &&
         JSON.parse(slackReply.body).text.includes('club + region only'));
 
-  // 6. Gemini failure falls back to deterministic [ops-check] entry
+  // 6. Duplicate mention does not post a second comment or PATCH
+  const dupCalls = [];
+  const dupWorker = mod.createWorker({
+    crypto: webCrypto,
+    now: () => NOW_MS,
+    fetch: async (url, opts = {}) => {
+      dupCalls.push({ url, method: opts.method || 'GET' });
+      if (url.includes('chat.getPermalink')) return jsonResponse({ ok: true, permalink: 'https://example-team.slack.com/archives/C0ALLOWED01/p1' });
+      if (url.includes('generativelanguage.googleapis.com')) {
+        return jsonResponse({
+          candidates: [{ content: { parts: [{ text: JSON.stringify({ items: [{ category: 'ops-check', area: 'other', summary: 'Dup', details: '' }], redacted_full_text: 'Dup', contained_pii: false }) }] } }],
+        });
+      }
+      if (url.endsWith('/issues/304') && (opts.method || 'GET') === 'GET') {
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304', body: issueBody });
+      }
+      return jsonResponse({ ok: true });
+    },
+  });
+  await dupWorker.fetch(
+    makeRequest('https://worker.example.org/', {
+      type: 'event_callback',
+      event: { type: 'app_mention', channel: 'C0ALLOWED01', ts: '1735477200.000200', text: '<@U0BOT123> dup' },
+    }, { secret: SIGNING_KEY, timestamp: NOW_SEC }),
+    baseEnv,
+  );
+  check('duplicate marker skips posting a comment and skips PATCH',
+        !dupCalls.some((c) => c.url.endsWith('/comments')) &&
+        !dupCalls.some((c) => c.method === 'PATCH'));
+
+  // 7. Gemini failure falls back to deterministic [ops-check] + redacted full text comment
   let fallbackBody = '## Open\n';
+  let fallbackComment = '';
   const fallbackWorker = mod.createWorker({
     crypto: webCrypto,
     now: () => NOW_MS,
     fetch: async (url, opts = {}) => {
       if (url.includes('chat.getPermalink')) return jsonResponse({ ok: false, error: 'missing_scope' });
       if (url.includes('generativelanguage.googleapis.com')) return new Response('err', { status: 500 });
-      if (url.endsWith('/issues/302') && (opts.method || 'GET') === 'GET') {
-        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: fallbackBody });
+      if (url.endsWith('/issues/304') && (opts.method || 'GET') === 'GET') {
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304', body: fallbackBody });
       }
-      if (url.endsWith('/issues/302') && opts.method === 'PATCH') {
+      if (url.endsWith('/issues/304/comments') && opts.method === 'POST') {
+        fallbackComment = JSON.parse(opts.body).body;
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304#issuecomment-50' });
+      }
+      if (url.endsWith('/issues/304') && opts.method === 'PATCH') {
         fallbackBody = JSON.parse(opts.body).body;
-        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: fallbackBody });
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304', body: fallbackBody });
       }
       return jsonResponse({ ok: true });
     },
@@ -298,17 +363,19 @@ function jsonResponse(obj, status = 200) {
   await fallbackWorker.fetch(
     makeRequest('https://worker.example.org/', {
       type: 'event_callback',
-      event: { type: 'app_mention', channel: 'C0ALLOWED01', ts: '1735477300.000300', text: '<@U0BOT123> Look at DEMOCLUB-SAMPLE-001 form' },
+      event: { type: 'app_mention', channel: 'C0ALLOWED01', ts: '1735477300.000300', text: '<@U0BOT123> Look at DEMOCLUB-SAMPLE-001 form\nSecond line with details' },
     }, { secret: SIGNING_KEY, timestamp: NOW_SEC }),
     baseEnv,
   );
-  check('Gemini 500 falls back to redacted ops-check item with deterministic permalink',
-        fallbackBody.includes('**[ops-check]** (other) Look at (redacted-id) form') &&
+  check('Gemini 500 falls back to redacted ops-check item and preserves full redacted text in comment',
+        fallbackBody.includes('**[ops-check]** (other) Look at (redacted-id) form Second line with details') &&
         !fallbackBody.includes('DEMOCLUB-SAMPLE-001') &&
-        fallbackBody.includes('https://example-team.slack.com/archives/C0ALLOWED01/p1735477300000300'),
-        fallbackBody);
+        fallbackComment.includes('> Look at [redacted-id] form') &&
+        fallbackComment.includes('> Second line with details') &&
+        fallbackComment.includes('Gemini triage was unavailable'),
+        fallbackComment);
 
-  // 7. Gemini 503 automatically falls back to gemini-flash-lite-latest
+  // 8. Gemini 503 automatically falls back to GEMINI_FALLBACK_MODEL
   const modelUrls = [];
   let retryBody = '## Open\n';
   const retryWorker = mod.createWorker({
@@ -318,7 +385,7 @@ function jsonResponse(obj, status = 200) {
       if (url.includes('chat.getPermalink')) return jsonResponse({ ok: true, permalink: 'https://example-team.slack.com/archives/C0ALLOWED01/p2' });
       if (url.includes('generativelanguage.googleapis.com')) {
         modelUrls.push(url);
-        if (url.includes('gemini-flash-latest:')) {
+        if (url.includes('gemini-flash-lite-latest:')) {
           return new Response('high demand', { status: 503 });
         }
         return jsonResponse({
@@ -326,10 +393,13 @@ function jsonResponse(obj, status = 200) {
             content: {
               parts: [{
                 text: JSON.stringify({
-                  category: 'ops-check',
-                  area: 'salesforce',
-                  summary: 'Review November Salesforce attendance totals',
-                  notes: 'Check monthly totals report',
+                  items: [{
+                    category: 'ops-check',
+                    area: 'salesforce',
+                    summary: 'Review November Salesforce attendance totals',
+                    details: 'Check monthly totals report.',
+                  }],
+                  redacted_full_text: 'review november salesforce attendance',
                   contained_pii: false,
                 }),
               }],
@@ -337,12 +407,15 @@ function jsonResponse(obj, status = 200) {
           }],
         });
       }
-      if (url.endsWith('/issues/302') && (opts.method || 'GET') === 'GET') {
-        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: retryBody });
+      if (url.endsWith('/issues/304') && (opts.method || 'GET') === 'GET') {
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304', body: retryBody });
       }
-      if (url.endsWith('/issues/302') && opts.method === 'PATCH') {
+      if (url.endsWith('/issues/304/comments') && opts.method === 'POST') {
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304#issuecomment-51' });
+      }
+      if (url.endsWith('/issues/304') && opts.method === 'PATCH') {
         retryBody = JSON.parse(opts.body).body;
-        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: retryBody });
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304', body: retryBody });
       }
       return jsonResponse({ ok: true });
     },
@@ -354,15 +427,16 @@ function jsonResponse(obj, status = 200) {
     }, { secret: SIGNING_KEY, timestamp: NOW_SEC }),
     baseEnv,
   );
-  check('Gemini 503 retries against gemini-flash-lite-latest and summarizes cleanly',
+  check('Gemini 503 retries against GEMINI_FALLBACK_MODEL and summarizes cleanly',
         modelUrls.length === 2 &&
-        modelUrls[0].includes('gemini-flash-latest:') &&
-        modelUrls[1].includes('gemini-flash-lite-latest:') &&
+        modelUrls[0].includes('gemini-flash-lite-latest:') &&
+        modelUrls[1].includes('gemini-flash-latest:') &&
         retryBody.includes('**[ops-check]** (salesforce) Review November Salesforce attendance totals'),
         retryBody);
 
-  // 8. Overflow writes an issue comment instead of PATCHing the body
-  let commentBody = '';
+  // 9. Overflow still keeps the posted detail comment without PATCHing the oversized body
+  let overflowComment = '';
+  let overflowPatched = false;
   const overflowWorker = mod.createWorker({
     crypto: webCrypto,
     now: () => NOW_MS,
@@ -374,10 +448,13 @@ function jsonResponse(obj, status = 200) {
             content: {
               parts: [{
                 text: JSON.stringify({
-                  category: 'code',
-                  area: 'jotform',
-                  summary: 'Fix translation merge edge case',
-                  notes: '',
+                  items: [{
+                    category: 'code',
+                    area: 'jotform',
+                    summary: 'Fix translation merge edge case',
+                    details: 'Preserve base and en keys.',
+                  }],
+                  redacted_full_text: 'fix translation merge',
                   contained_pii: false,
                 }),
               }],
@@ -385,12 +462,16 @@ function jsonResponse(obj, status = 200) {
           }],
         });
       }
-      if (url.endsWith('/issues/302') && (opts.method || 'GET') === 'GET') {
-        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: '## Open\n\n' + 'a'.repeat(60000) });
+      if (url.endsWith('/issues/304') && (opts.method || 'GET') === 'GET') {
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304', body: '## Open\n\n' + 'a'.repeat(60000) });
       }
-      if (url.endsWith('/issues/302/comments') && opts.method === 'POST') {
-        commentBody = JSON.parse(opts.body).body;
-        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302#issuecomment-1' });
+      if (url.endsWith('/issues/304/comments') && opts.method === 'POST') {
+        overflowComment = JSON.parse(opts.body).body;
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/304#issuecomment-99' });
+      }
+      if (url.endsWith('/issues/304') && opts.method === 'PATCH') {
+        overflowPatched = true;
+        return jsonResponse({ ok: true });
       }
       return jsonResponse({ ok: true });
     },
@@ -402,9 +483,10 @@ function jsonResponse(obj, status = 200) {
     }, { secret: SIGNING_KEY, timestamp: NOW_SEC }),
     baseEnv,
   );
-  check('oversized issue body overflows cleanly to an issue comment',
-        commentBody.includes('**[code]** (jotform) Fix translation merge edge case'),
-        commentBody);
+  check('oversized issue body keeps detail comment and skips body PATCH',
+        !overflowPatched &&
+        overflowComment.includes('**[code]** (jotform) Fix translation merge edge case'),
+        overflowComment);
 
   finish();
 })().catch((err) => {

@@ -1,6 +1,7 @@
 /**
  * Cloudflare Worker for @GC-Bot: turns Slack mentions in one allowlisted
- * channel into categorized checklist items on a single rolling GitHub Issue.
+ * channel into categorized checklist items on a single rolling GitHub Issue,
+ * with a full redacted detail comment linked from each checkbox.
  *
  * Flow:
  *   Slack Events API (app_mention)
@@ -8,10 +9,11 @@
  *     -> return 200 OK immediately
  *     -> ctx.waitUntil():
  *          1. redact obvious PII/tokens deterministically
- *          2. summarize + classify [ops-check] vs [code] via Gemini REST API
+ *          2. extract 1..N structured items + PII-scrubbed full text via Gemini
  *          3. redact Gemini output again before any write
- *          4. append idempotent checkbox to the rolling GitHub Issue
- *          5. react + reply in the Slack thread
+ *          4. post full detail comment on the rolling GitHub Issue
+ *          5. append idempotent checkbox line(s) under ## Open linking to the comment
+ *          6. react + reply in the Slack thread
  *
  * Zero runtime dependencies: Web Crypto + fetch only.
  */
@@ -21,32 +23,49 @@ const GITHUB_API_BASE = 'https://api.github.com';
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MAX_SIGNATURE_AGE_SECONDS = 300;
 const MAX_ISSUE_BODY_CHARS = 60000;
-const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
-const DEFAULT_GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
+const MAX_ITEMS_PER_MESSAGE = 5;
+const DEFAULT_GEMINI_MODEL = 'gemini-flash-lite-latest';
+const DEFAULT_GEMINI_FALLBACK_MODEL = 'gemini-flash-latest';
 const RETRYABLE_GEMINI_STATUSES = new Set([429, 503]);
 
 const SYSTEM_PROMPT = [
   'You triage incoming Slack requests for Global G.L.O.W. tooling (Jotform attendance forms,',
   'master enrollment Google Sheet, and Salesforce sync).',
-  'Classify each request as:',
+  'Split the message into 1 to 5 distinct actionable items when multiple separate requests are present;',
+  'keep a single coherent request as 1 item.',
+  'Classify each item as:',
   '- "ops-check": checking a Salesforce form/account, verifying a sync/roster status, answering a question, or a one-off admin lookup.',
   '- "code": a bug fix, script change, or feature request that likely needs a repo ticket and PR.',
+  'For each item:',
+  '- summary: concise imperative title under 120 characters.',
+  '- details: capture all important specifics (clubs, regions, dates, counts, symptoms, or suggested next check).',
+  'Also return redacted_full_text: preserve the full original message and thread context verbatim,',
+  'EXCEPT replace any student/girl name, person name, email address, phone number, or personal identifier with "[redacted]".',
   'PRIVACY RULE (CRITICAL): The organization works with minors. NEVER include any student/girl name,',
-  'person name, email address, phone number, or personal identifier in summary or notes.',
-  'Replace any person name with "[redacted]" and set contained_pii to true.',
-  'Keep summary under 120 characters (imperative, actionable) and notes under 180 characters (optional context or where to look).',
+  'person name, email address, phone number, or personal identifier anywhere in items or redacted_full_text.',
+  'Set contained_pii to true if any personal name or contact info was scrubbed.',
 ].join(' ');
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
   properties: {
-    category: { type: 'STRING', enum: ['ops-check', 'code'] },
-    area: { type: 'STRING', enum: ['salesforce', 'jotform', 'sheets', 'roster', 'other'] },
-    summary: { type: 'STRING' },
-    notes: { type: 'STRING' },
+    items: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          category: { type: 'STRING', enum: ['ops-check', 'code'] },
+          area: { type: 'STRING', enum: ['salesforce', 'jotform', 'sheets', 'roster', 'other'] },
+          summary: { type: 'STRING' },
+          details: { type: 'STRING' },
+        },
+        required: ['category', 'area', 'summary', 'details'],
+      },
+    },
+    redacted_full_text: { type: 'STRING' },
     contained_pii: { type: 'BOOLEAN' },
   },
-  required: ['category', 'area', 'summary', 'notes', 'contained_pii'],
+  required: ['items', 'redacted_full_text', 'contained_pii'],
 };
 
 const VALID_CATEGORIES = new Set(['ops-check', 'code']);
@@ -112,16 +131,25 @@ export async function verifySlackSignature({
 }
 
 /**
- * Strip Slack bot mention tokens and normalize whitespace.
+ * Strip Slack bot mention tokens while preserving multi-line structure for full text.
  */
-export function cleanMentionText(text) {
-  return String(text || '')
+export function cleanMentionText(text, { preserveNewlines = false } = {}) {
+  const cleaned = String(text || '')
     .replace(/<@[A-Z0-9]+>/g, '')
     .replace(/<mailto:[^|>]+(?:\|([^>]+))?>/g, '[redacted-email]')
     .replace(/<(https?:\/\/[^|>]+)\|([^>]+)>/g, '$2 ($1)')
-    .replace(/<(https?:\/\/[^>]+)>/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/<(https?:\/\/[^>]+)>/g, '$1');
+
+  if (preserveNewlines) {
+    return cleaned
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+  return cleaned.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -162,30 +190,95 @@ function sanitizeInlineMarkdown(text, maxLen) {
   return `${cleaned.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
 }
 
-export function buildMarker(channel, ts) {
-  return `<!-- slack:${channel}:${ts} -->`;
+function escapeBlockquote(text) {
+  return String(text || '')
+    .replace(/<\/details>/gi, '&lt;/details&gt;')
+    .split('\n')
+    .map((line) => (line ? `> ${line}` : '>'))
+    .join('\n');
 }
 
-export function formatInboxLine({ dateUtc, category, area, summary, notes, permalink, channel, ts }) {
+export function buildMarker(channel, ts, index = 0) {
+  return index > 0
+    ? `<!-- slack:${channel}:${ts}:${index + 1} -->`
+    : `<!-- slack:${channel}:${ts} -->`;
+}
+
+export function formatInboxLine({
+  dateUtc,
+  category,
+  area,
+  summary,
+  commentUrl,
+  permalink,
+  channel,
+  ts,
+  index = 0,
+}) {
   const safeCat = VALID_CATEGORIES.has(category) ? category : 'ops-check';
   const safeArea = VALID_AREAS.has(area) ? area : 'other';
   const safeSummary = sanitizeInlineMarkdown(summary || 'Review Slack request', 120);
-  const safeNotes = sanitizeInlineMarkdown(notes || '', 180);
-  const notesPart = safeNotes ? ` — ${safeNotes}` : '';
-  const linkPart = permalink ? ` ([Slack](${permalink}))` : '';
-  return `- [ ] ${dateUtc} **[${safeCat}]** (${safeArea}) ${safeSummary}${notesPart}${linkPart} ${buildMarker(channel, ts)}`;
+  const links = [];
+  if (commentUrl) links.push(`[details](${commentUrl})`);
+  if (permalink) links.push(`[Slack](${permalink})`);
+  const linkPart = links.length ? ` (${links.join(' · ')})` : '';
+  return `- [ ] ${dateUtc} **[${safeCat}]** (${safeArea}) ${safeSummary}${linkPart} ${buildMarker(channel, ts, index)}`;
+}
+
+export function formatDetailComment({
+  dateUtc,
+  items,
+  redactedFullText,
+  permalink,
+  channel,
+  ts,
+  fallbackUsed = false,
+}) {
+  const headerLink = permalink ? ` — [Slack message](${permalink})` : '';
+  const sections = [`### Slack request (${dateUtc})${headerLink}`];
+
+  const bullets = items.map((item) => {
+    const safeCat = VALID_CATEGORIES.has(item.category) ? item.category : 'ops-check';
+    const safeArea = VALID_AREAS.has(item.area) ? item.area : 'other';
+    const safeSummary = sanitizeInlineMarkdown(item.summary || 'Review Slack request', 160);
+    const detail = String(item.details || '').trim();
+    return detail
+      ? `- **[${safeCat}]** (${safeArea}) ${safeSummary}\n  - ${detail.replace(/\n+/g, '\n  - ')}`
+      : `- **[${safeCat}]** (${safeArea}) ${safeSummary}`;
+  });
+  sections.push(bullets.join('\n'));
+
+  if (fallbackUsed) {
+    sections.push('_Note: Gemini triage was unavailable; logged with regex redaction only._');
+  }
+
+  const fullText = String(redactedFullText || '').trim();
+  if (fullText) {
+    sections.push([
+      '<details>',
+      '<summary>Full redacted Slack text</summary>',
+      '',
+      escapeBlockquote(fullText),
+      '',
+      '</details>',
+    ].join('\n'));
+  }
+
+  sections.push(buildMarker(channel, ts));
+  return sections.join('\n\n');
 }
 
 /**
- * Insert a checklist line into the rolling issue body under `## Open` (if present),
+ * Insert one or more checklist lines into the rolling issue body under `## Open` (if present),
  * or append to the end. Returns { body, duplicate, overflow }.
  */
-export function insertInboxLine(currentBody, line, marker, maxChars = MAX_ISSUE_BODY_CHARS) {
+export function insertInboxLines(currentBody, lines, primaryMarker, maxChars = MAX_ISSUE_BODY_CHARS) {
   const existing = String(currentBody || '');
-  if (existing.includes(marker)) {
+  if (existing.includes(primaryMarker)) {
     return { body: existing, duplicate: true, overflow: false };
   }
 
+  const block = Array.isArray(lines) ? lines.join('\n') : String(lines);
   let next;
   const openHeading = /^## Open\s*$/m;
   const match = openHeading.exec(existing);
@@ -197,21 +290,25 @@ export function insertInboxLine(currentBody, line, marker, maxChars = MAX_ISSUE_
       const insertAt = afterHeading + nextHeadingMatch.index;
       const before = existing.slice(0, insertAt).replace(/\s+$/, '');
       const after = existing.slice(insertAt).replace(/^\n+/, '\n\n');
-      next = `${before}\n${line}${after}`;
+      next = `${before}\n${block}${after}`;
     } else {
       const trimmed = existing.replace(/\s+$/, '');
-      next = `${trimmed}\n${line}\n`;
+      next = `${trimmed}\n${block}\n`;
     }
   } else if (!existing.trim()) {
-    next = `## Open\n\n${line}\n`;
+    next = `## Open\n\n${block}\n`;
   } else {
-    next = `${existing.replace(/\s+$/, '')}\n${line}\n`;
+    next = `${existing.replace(/\s+$/, '')}\n${block}\n`;
   }
 
   if (next.length > maxChars) {
     return { body: existing, duplicate: false, overflow: true };
   }
   return { body: next, duplicate: false, overflow: false };
+}
+
+export function insertInboxLine(currentBody, line, marker, maxChars = MAX_ISSUE_BODY_CHARS) {
+  return insertInboxLines(currentBody, [line], marker, maxChars);
 }
 
 export function buildFallbackPermalink(workspaceUrl, channel, ts) {
@@ -250,7 +347,7 @@ async function fetchThreadContext(event, env, deps) {
     const data = await slackApi(
       'conversations.replies',
       env,
-      { channel: event.channel, ts: event.thread_ts, limit: '6' },
+      { channel: event.channel, ts: event.thread_ts, limit: '10' },
       deps,
       { httpMethod: 'GET' },
     );
@@ -259,10 +356,10 @@ async function fetchThreadContext(event, env, deps) {
     }
     const prior = data.messages
       .filter((m) => m.ts !== event.ts && !m.bot_id && m.text)
-      .slice(-5)
-      .map((m) => cleanMentionText(m.text))
+      .slice(-8)
+      .map((m) => cleanMentionText(m.text, { preserveNewlines: true }))
       .filter(Boolean);
-    return prior.join('\n');
+    return prior.join('\n---\n');
   } catch {
     return '';
   }
@@ -319,11 +416,24 @@ async function callGeminiModel(model, redactedPrompt, env, deps) {
     throw new Error(`Gemini (${model}) returned empty content`);
   }
   const parsed = JSON.parse(rawJson);
+  const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+  const items = rawItems
+    .slice(0, MAX_ITEMS_PER_MESSAGE)
+    .map((item) => ({
+      category: VALID_CATEGORIES.has(item?.category) ? item.category : 'ops-check',
+      area: VALID_AREAS.has(item?.area) ? item.area : 'other',
+      summary: String(item?.summary || '').trim(),
+      details: String(item?.details || '').trim(),
+    }))
+    .filter((item) => item.summary);
+
+  if (!items.length) {
+    throw new Error(`Gemini (${model}) returned zero items`);
+  }
+
   return {
-    category: VALID_CATEGORIES.has(parsed.category) ? parsed.category : 'ops-check',
-    area: VALID_AREAS.has(parsed.area) ? parsed.area : 'other',
-    summary: String(parsed.summary || '').trim(),
-    notes: String(parsed.notes || '').trim(),
+    items,
+    redacted_full_text: String(parsed.redacted_full_text || '').trim(),
     contained_pii: Boolean(parsed.contained_pii),
   };
 }
@@ -355,7 +465,7 @@ function githubHeaders(env) {
   };
 }
 
-export async function appendToGithubIssue({ env, line, marker, deps }) {
+export async function appendToGithubIssue({ env, commentBody, buildLines, primaryMarker, deps }) {
   const fetchFn = getFetch(deps);
   const issueUrl = `${GITHUB_API_BASE}/repos/${env.GITHUB_REPO}/issues/${env.GITHUB_ISSUE_NUMBER}`;
 
@@ -367,22 +477,26 @@ export async function appendToGithubIssue({ env, line, marker, deps }) {
     throw new Error(`GitHub GET issue ${getRes.status}`);
   }
   const issue = await getRes.json();
-  const result = insertInboxLine(issue.body || '', line, marker);
-  if (result.duplicate) {
-    return { htmlUrl: issue.html_url, duplicate: true, mode: 'noop' };
+  if (String(issue.body || '').includes(primaryMarker)) {
+    return { htmlUrl: issue.html_url, commentUrl: '', duplicate: true, mode: 'noop' };
   }
 
+  // Post full redacted detail comment first so each checklist line can link straight to it.
+  const commentRes = await fetchFn(`${issueUrl}/comments`, {
+    method: 'POST',
+    headers: githubHeaders(env),
+    body: JSON.stringify({ body: commentBody }),
+  });
+  if (!commentRes.ok) {
+    throw new Error(`GitHub POST comment ${commentRes.status}`);
+  }
+  const comment = await commentRes.json();
+  const commentUrl = comment.html_url || issue.html_url;
+
+  const lines = buildLines(commentUrl);
+  const result = insertInboxLines(issue.body || '', lines, primaryMarker);
   if (result.overflow) {
-    const commentRes = await fetchFn(`${issueUrl}/comments`, {
-      method: 'POST',
-      headers: githubHeaders(env),
-      body: JSON.stringify({ body: line }),
-    });
-    if (!commentRes.ok) {
-      throw new Error(`GitHub POST comment ${commentRes.status}`);
-    }
-    const comment = await commentRes.json();
-    return { htmlUrl: comment.html_url || issue.html_url, duplicate: false, mode: 'comment' };
+    return { htmlUrl: commentUrl, commentUrl, duplicate: false, mode: 'comment-only' };
   }
 
   const patchRes = await fetchFn(issueUrl, {
@@ -394,7 +508,12 @@ export async function appendToGithubIssue({ env, line, marker, deps }) {
     throw new Error(`GitHub PATCH issue ${patchRes.status}`);
   }
   const updated = await patchRes.json();
-  return { htmlUrl: updated.html_url || issue.html_url, duplicate: false, mode: 'body' };
+  return {
+    htmlUrl: updated.html_url || issue.html_url,
+    commentUrl,
+    duplicate: false,
+    mode: 'body+comment',
+  };
 }
 
 export async function handleMention(payload, env, deps = {}) {
@@ -402,7 +521,7 @@ export async function handleMention(payload, env, deps = {}) {
   const threadTs = event.thread_ts || event.ts;
   const nowDate = (deps.now ? new Date(deps.now()) : new Date()).toISOString().slice(0, 10);
 
-  const rawText = cleanMentionText(event.text);
+  const rawText = cleanMentionText(event.text, { preserveNewlines: true });
   if (!rawText) {
     await slackApi('chat.postMessage', env, {
       channel: event.channel,
@@ -423,45 +542,84 @@ export async function handleMention(payload, env, deps = {}) {
   const preRedacted = redactSensitiveText(combinedInput);
 
   let triage;
+  let fallbackUsed = false;
   try {
     triage = await classifyWithGemini(preRedacted.text, env, deps);
   } catch (err) {
     console.error('Gemini triage failed, using fallback:', err?.message || err);
+    fallbackUsed = true;
     triage = {
-      category: 'ops-check',
-      area: 'other',
-      summary: sanitizeInlineMarkdown(redactSensitiveText(rawText).text, 120),
-      notes: 'Auto-logged without Gemini summary',
+      items: [{
+        category: 'ops-check',
+        area: 'other',
+        summary: sanitizeInlineMarkdown(redactSensitiveText(rawText).text, 120),
+        details: '',
+      }],
+      redacted_full_text: preRedacted.text,
       contained_pii: false,
     };
   }
 
-  // Second deterministic redaction pass on model output before writing to GitHub
-  const summaryRedacted = redactSensitiveText(triage.summary || rawText);
-  const notesRedacted = redactSensitiveText(triage.notes || '');
-  const piiDetected = preRedacted.redacted || summaryRedacted.redacted || notesRedacted.redacted || triage.contained_pii;
+  // Second deterministic redaction pass on all model output before writing to GitHub.
+  let postRedactedFlag = false;
+  const safeItems = triage.items.map((item) => {
+    const sumRed = redactSensitiveText(item.summary || rawText);
+    const detRed = redactSensitiveText(item.details || '');
+    if (sumRed.redacted || detRed.redacted) postRedactedFlag = true;
+    return {
+      category: item.category,
+      area: item.area,
+      summary: sumRed.text,
+      details: detRed.text,
+    };
+  });
+  const fullTextRed = redactSensitiveText(triage.redacted_full_text || preRedacted.text);
+  if (fullTextRed.redacted) postRedactedFlag = true;
 
-  const marker = buildMarker(event.channel, event.ts);
-  const line = formatInboxLine({
+  const piiDetected = preRedacted.redacted || postRedactedFlag || triage.contained_pii;
+  const primaryMarker = buildMarker(event.channel, event.ts);
+  const commentBody = formatDetailComment({
     dateUtc: nowDate,
-    category: triage.category,
-    area: triage.area,
-    summary: summaryRedacted.text,
-    notes: notesRedacted.text,
+    items: safeItems,
+    redactedFullText: fullTextRed.text,
     permalink,
     channel: event.channel,
     ts: event.ts,
+    fallbackUsed,
   });
 
   try {
-    const ghResult = await appendToGithubIssue({ env, line, marker, deps });
+    const ghResult = await appendToGithubIssue({
+      env,
+      commentBody,
+      primaryMarker,
+      buildLines: (commentUrl) => safeItems.map((item, idx) => formatInboxLine({
+        dateUtc: nowDate,
+        category: item.category,
+        area: item.area,
+        summary: item.summary,
+        commentUrl,
+        permalink,
+        channel: event.channel,
+        ts: event.ts,
+        index: idx,
+      })),
+      deps,
+    });
     if (ghResult.duplicate) {
       return { status: 'duplicate' };
     }
 
+    const summaryLines = safeItems.length === 1
+      ? [`Logged as *[${safeItems[0].category}]* (${safeItems[0].area}): ${sanitizeInlineMarkdown(safeItems[0].summary, 120)}`]
+      : [
+        `Logged ${safeItems.length} items:`,
+        ...safeItems.map((it) => `• *[${it.category}]* (${it.area}): ${sanitizeInlineMarkdown(it.summary, 120)}`),
+      ];
+
     const replyLines = [
-      `Logged as *[${triage.category}]* (${triage.area}): ${sanitizeInlineMarkdown(summaryRedacted.text, 120)}`,
-      ghResult.htmlUrl ? `<${ghResult.htmlUrl}|View Slack Inbox>` : '',
+      ...summaryLines,
+      ghResult.commentUrl ? `<${ghResult.commentUrl}|View details on GitHub>` : '',
       piiDetected
         ? '_Note: I scrubbed what looked like a name or personal contact info — please use club + region only in this channel._'
         : '',
@@ -482,7 +640,13 @@ export async function handleMention(payload, env, deps = {}) {
       }, deps),
     ]);
 
-    return { status: 'logged', category: triage.category, area: triage.area, mode: ghResult.mode };
+    return {
+      status: 'logged',
+      count: safeItems.length,
+      category: safeItems[0].category,
+      area: safeItems[0].area,
+      mode: ghResult.mode,
+    };
   } catch (err) {
     console.error('Failed to update GitHub issue:', err?.message || err);
     await slackApi('chat.postMessage', env, {

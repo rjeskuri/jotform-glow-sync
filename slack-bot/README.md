@@ -1,6 +1,6 @@
 # `@GC-Bot` Slack Inbox Worker
 
-A zero-dependency Cloudflare Worker (free tier) that listens for `@GC-Bot` mentions in **one** allowlisted Slack channel, uses Gemini to summarize and classify each request (`[ops-check]` vs `[code]`), scrubs PII, and appends a checkbox to a single rolling **Slack Inbox** GitHub Issue.
+A zero-dependency Cloudflare Worker (free tier) that listens for `@GC-Bot` mentions in **one** allowlisted Slack channel, uses Gemini to split/classify requests (`[ops-check]` vs `[code]`) and scrub PII, posts the full redacted request details as a comment on a single rolling **Slack Inbox** GitHub Issue, and appends one checkbox per item under `## Open` linking to that comment.
 
 ## Privacy note
 
