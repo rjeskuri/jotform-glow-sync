@@ -22,6 +22,8 @@ const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models
 const MAX_SIGNATURE_AGE_SECONDS = 300;
 const MAX_ISSUE_BODY_CHARS = 60000;
 const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+const DEFAULT_GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
+const RETRYABLE_GEMINI_STATUSES = new Set([429, 503]);
 
 const SYSTEM_PROMPT = [
   'You triage incoming Slack requests for Global G.L.O.W. tooling (Jotform attendance forms,',
@@ -284,9 +286,8 @@ async function fetchPermalink(event, env, deps) {
   return buildFallbackPermalink(env.SLACK_WORKSPACE_URL, event.channel, event.ts);
 }
 
-export async function classifyWithGemini(redactedPrompt, env, deps) {
+async function callGeminiModel(model, redactedPrompt, env, deps) {
   const fetchFn = getFetch(deps);
-  const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
   const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
 
   const res = await fetchFn(url, {
@@ -308,12 +309,14 @@ export async function classifyWithGemini(redactedPrompt, env, deps) {
 
   if (!res.ok) {
     const errText = (await res.text().catch(() => '')).slice(0, 200);
-    throw new Error(`Gemini API ${res.status}${errText ? `: ${errText}` : ''}`);
+    const err = new Error(`Gemini API ${res.status} (${model})${errText ? `: ${errText}` : ''}`);
+    err.status = res.status;
+    throw err;
   }
   const data = await res.json();
   const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!rawJson) {
-    throw new Error('Gemini returned empty content');
+    throw new Error(`Gemini (${model}) returned empty content`);
   }
   const parsed = JSON.parse(rawJson);
   return {
@@ -323,6 +326,23 @@ export async function classifyWithGemini(redactedPrompt, env, deps) {
     notes: String(parsed.notes || '').trim(),
     contained_pii: Boolean(parsed.contained_pii),
   };
+}
+
+export async function classifyWithGemini(redactedPrompt, env, deps) {
+  const primary = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const fallback = env.GEMINI_FALLBACK_MODEL !== undefined
+    ? env.GEMINI_FALLBACK_MODEL
+    : DEFAULT_GEMINI_FALLBACK_MODEL;
+
+  try {
+    return await callGeminiModel(primary, redactedPrompt, env, deps);
+  } catch (err) {
+    if (fallback && fallback !== primary && RETRYABLE_GEMINI_STATUSES.has(err?.status)) {
+      console.warn(`Primary Gemini model returned ${err.status}, falling back to ${fallback}`);
+      return callGeminiModel(fallback, redactedPrompt, env, deps);
+    }
+    throw err;
+  }
 }
 
 function githubHeaders(env) {

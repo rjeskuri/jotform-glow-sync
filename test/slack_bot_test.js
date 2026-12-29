@@ -308,7 +308,60 @@ function jsonResponse(obj, status = 200) {
         fallbackBody.includes('https://example-team.slack.com/archives/C0ALLOWED01/p1735477300000300'),
         fallbackBody);
 
-  // 7. Overflow writes an issue comment instead of PATCHing the body
+  // 7. Gemini 503 automatically falls back to gemini-flash-lite-latest
+  const modelUrls = [];
+  let retryBody = '## Open\n';
+  const retryWorker = mod.createWorker({
+    crypto: webCrypto,
+    now: () => NOW_MS,
+    fetch: async (url, opts = {}) => {
+      if (url.includes('chat.getPermalink')) return jsonResponse({ ok: true, permalink: 'https://example-team.slack.com/archives/C0ALLOWED01/p2' });
+      if (url.includes('generativelanguage.googleapis.com')) {
+        modelUrls.push(url);
+        if (url.includes('gemini-flash-latest:')) {
+          return new Response('high demand', { status: 503 });
+        }
+        return jsonResponse({
+          candidates: [{
+            content: {
+              parts: [{
+                text: JSON.stringify({
+                  category: 'ops-check',
+                  area: 'salesforce',
+                  summary: 'Review November Salesforce attendance totals',
+                  notes: 'Check monthly totals report',
+                  contained_pii: false,
+                }),
+              }],
+            },
+          }],
+        });
+      }
+      if (url.endsWith('/issues/302') && (opts.method || 'GET') === 'GET') {
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: retryBody });
+      }
+      if (url.endsWith('/issues/302') && opts.method === 'PATCH') {
+        retryBody = JSON.parse(opts.body).body;
+        return jsonResponse({ html_url: 'https://github.com/example-org/jotform-glow-sync/issues/302', body: retryBody });
+      }
+      return jsonResponse({ ok: true });
+    },
+  });
+  await retryWorker.fetch(
+    makeRequest('https://worker.example.org/', {
+      type: 'event_callback',
+      event: { type: 'app_mention', channel: 'C0ALLOWED01', ts: '1735477350.000350', text: '<@U0BOT123> review november salesforce attendance' },
+    }, { secret: SIGNING_KEY, timestamp: NOW_SEC }),
+    baseEnv,
+  );
+  check('Gemini 503 retries against gemini-flash-lite-latest and summarizes cleanly',
+        modelUrls.length === 2 &&
+        modelUrls[0].includes('gemini-flash-latest:') &&
+        modelUrls[1].includes('gemini-flash-lite-latest:') &&
+        retryBody.includes('**[ops-check]** (salesforce) Review November Salesforce attendance totals'),
+        retryBody);
+
+  // 8. Overflow writes an issue comment instead of PATCHing the body
   let commentBody = '';
   const overflowWorker = mod.createWorker({
     crypto: webCrypto,
